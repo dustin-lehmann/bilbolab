@@ -135,7 +135,7 @@ ROBOT_TUNING = {
         # aruco_y_min ~0.45 / aruco_x_min-max 0.30-0.70 back here.
         "aruco_min_size_px": 140,
         "turn_kp": 2.0,
-        "turn_angle_deg": 108.0,
+        "turn_angle_deg": 122.0,
         "advance_time": 1.6,
         "advance_time_boundary": 0.4,
         "marker_lost_dist_m": 1.3,
@@ -149,9 +149,9 @@ ROBOT_TUNING = {
     "frodo4": {
         "aruco_min_size_px": 140,
         "turn_kp": 1.8,
-        "turn_angle_deg": 13.0,    # 96 under-rotated - frodo4 ended the pivot short of the new
+        "turn_angle_deg": 117.0,    # 96 under-rotated - frodo4 ended the pivot short of the new
                                     # line and lost it. Raise until it lands ON the line (watch the
-        "advance_time": 1.6,
+        "advance_time": 1.4,
         "advance_time_boundary": 0.4,
         "marker_lost_dist_m": 1.3,
     },
@@ -278,24 +278,14 @@ ROBOT_BODY_MARKERS = {
     "frodo1": {"front": 995, "back": 996},
     "frodo4": {"front": 997, "back": 998},
 }
-# Right-of-way: earlier = higher priority. It only governs who does a full
-# stop-and-wait when two robots are actively contesting the same crossing
-# (_sighting_hold_active - a higher-priority robot never yields this way to a
-# lower-priority one). Everything else is priority-blind: ANY robot occupying
-# the cell straight ahead gets routed around (_forward_cell_blocked - shortest
-# path with that cell removed, regardless of whose marker it is), and the
-# EMERGENCY stop / proximity brake below apply to every robot the same way -
-# a robot sitting in your path is an obstacle to avoid no matter its rank.
+
+
 ROBOT_PRIORITY = ["frodo1", "frodo2", "frodo3", "frodo4"]
 
-# Field-testing target node per robot, used when no go_to_position() has arrived
-# over WiFi (SSH-run standalone). The metronome device sits ON this grid node -
-# the robot drives here with the floor markers, parks, and cycles the servo.
-# (col, row); CITY_MAP id = row * GRID_COLS + col.  Edit freely per test.
-# 2026-09-08: metronome at marker id 9 = (0,1) for frodo1, id 28 = (1,3) for frodo4.
+
 TEST_TARGET_BY_ROBOT = {
-    "frodo1": (7, 0),   # CITY_MAP id
-    "frodo4": (3, 0),   # CITY_MAP id 38
+    "frodo1": (6, 3),   # CITY_MAP id 16
+    "frodo4": (4, 2),   # CITY_MAP id 37
 }
 
 # Another robot seen closer than *_BLOCK_DISTANCE_M and within +-*_AHEAD_BEARING
@@ -332,6 +322,22 @@ OTHER_ROBOT_SIGHT_HOLD_S = 4.0         # then hold stopped this long before re-e
 # NOTE: the sighting-hold above is now keyed to a HIGHER-priority robot's
 # FRONT marker only (an oncoming/crossing robot) - see _sighting_hold_active()
 # and higher_priority_front_markers below.
+# 2026-09-14: "any distance" above was taken literally and that's a bug, not
+# just generous margin - at base_speed=0.08 m/s a robot barely moves 0.1m in
+# the whole OTHER_ROBOT_SIGHT_STOP_DELAY_S window, so there's no real lag to
+# cover past a few tens of cm. Observed in the field: frodo4 (lower priority)
+# holding for 4s every time it merely saw frodo1's front marker ACROSS THE
+# GRID (dist=1.7-1.8m, well outside any collision risk), because the bearing
+# cone alone was enough to arm the sighting timer. Cap it to a distance still
+# comfortably beyond OTHER_ROBOT_BLOCK_DISTANCE_M/EMERGENCY so it still fires
+# before those (that was the original point), just not from clear across an
+# open grid.
+OTHER_ROBOT_SIGHT_MAX_DISTANCE_M = 0.9
+
+# 2026-09-14: kill-switch for Approach B (cooperative A*, re-wired below) so it can
+# be A/B tested against Approach A alone in the field without editing code - flip to
+# False and the NEXT STEP block below behaves exactly as it did before re-wiring.
+COOPERATIVE_PLANNING_ENABLED = True
 
 # --- PROXIMITY GOVERNOR (any other robot's marker ahead, ANY face, ANY priority) ---
 # The priority-gated sighting-hold above only protects a LOWER-priority robot
@@ -659,8 +665,8 @@ class ArtProject:
 
     def _sighting_hold_active(self) -> bool:
         """Time-based safety stop (see OTHER_ROBOT_SIGHT_STOP_DELAY_S above):
-        independent of distance - the instant a HIGHER-priority robot's FRONT
-        marker (it's facing us: oncoming / crossing our path) is seen anywhere
+        the instant a HIGHER-priority robot's FRONT marker (it's facing us:
+        oncoming / crossing our path) is seen within OTHER_ROBOT_SIGHT_MAX_DISTANCE_M
         in the forward bearing cone, driving is allowed for at most
         OTHER_ROBOT_SIGHT_STOP_DELAY_S more seconds, then this returns True and
         keeps returning True for OTHER_ROBOT_SIGHT_HOLD_S regardless of what the
@@ -679,7 +685,9 @@ class ArtProject:
             self._other_seen_since = None
 
         hit = self._nearest_robot_ahead(self.higher_priority_front_markers, "sighting")
-        seen_now = hit is not None and abs(hit[1]) <= OTHER_ROBOT_AHEAD_BEARING
+        seen_now = (hit is not None
+                    and hit[0] <= OTHER_ROBOT_SIGHT_MAX_DISTANCE_M
+                    and abs(hit[1]) <= OTHER_ROBOT_AHEAD_BEARING)
         if not seen_now:
             self._other_seen_since = None
             return False
@@ -1205,34 +1213,71 @@ class ArtProject:
                     # ---------------- NEXT STEP (fewest-turns shortest path) ----------------
                     # BFS with prefer=ROBOT_HEADING => drive straight along one axis
                     # until in line with the target, then turn ONCE onto the other
-                    # axis (grid_nav.next_heading). No cooperative A* / peer planning
-                    # any more - the path is deterministic. The only reroute is the
-                    # reactive camera one: if ANY other robot's body marker (any
-                    # priority) is sitting in the cell straight ahead, drop that cell
-                    # so BFS finds a detour (the symmetric EMERGENCY stop and
-                    # _proximity_speed_cap still guard against actual contact). Not
-                    # priority-gated - a robot blocking my literal path is an obstacle
-                    # to route around regardless of rank, even for the top-priority
-                    # robot (which otherwise never yields to anyone).
+                    # axis (grid_nav.next_heading). Approach A (reactive camera, below)
+                    # is the baseline and final safety net regardless of what Approach B
+                    # says: if ANY other robot's body marker (any priority) is sitting in
+                    # the cell straight ahead, drop that cell so BFS finds a detour (the
+                    # symmetric EMERGENCY stop and _proximity_speed_cap still guard
+                    # against actual contact). Not priority-gated - a robot blocking my
+                    # literal path is an obstacle to route around regardless of rank,
+                    # even for the top-priority robot (which otherwise never yields to
+                    # anyone).
                     blocked_cells = set()
+                    reactive_ahead_cell = None
                     if self._forward_cell_blocked():
                         step = DIRECTIONS.get(ROBOT_HEADING, (0, 0))
-                        ahead_cell = (current_coord[0] + step[0], current_coord[1] + step[1])
-                        blocked_cells.add(ahead_cell)
-                        print(f"  [avoidance] robot ahead - routing around {ahead_cell}")
+                        reactive_ahead_cell = (current_coord[0] + step[0], current_coord[1] + step[1])
+                        blocked_cells.add(reactive_ahead_cell)
+                        print(f"  [avoidance] robot ahead - routing around {reactive_ahead_cell}")
 
-                    desired_heading = next_heading(current_coord, target_node, GRID_NODES,
-                                                   blocked=blocked_cells, prefer=ROBOT_HEADING)
-                    if desired_heading is None and blocked_cells:
-                        # No detour exists (rare on an open grid). Fall back to the
-                        # unblocked shortest path - the EMERGENCY stop still keeps
-                        # the robots from actually touching.
-                        print("  [avoidance] no detour - holding to shortest path, emergency-stop will guard")
+                    # Approach B (re-wired 2026-09-14 - see _cooperative_next_step):
+                    # Cooperative A* over what every robot last broadcast (peer_sync.py)
+                    # plans a full conflict-free route - reserving cells AND edges over
+                    # time against every fresh peer - instead of only reacting to
+                    # whoever the camera physically sees right now. This is what covers
+                    # a genuine 90-degree crossing: Approach A's body markers are
+                    # front/back only, so two robots meeting at a right angle can
+                    # present bare sides to each other's camera and never trip the
+                    # reactive checks until it's nearly too late. Layered ON TOP, never
+                    # a replacement for Approach A: ground truth from the camera
+                    # (reactive_ahead_cell) always wins over a <=0.5s-old broadcast if
+                    # the two disagree, and a "WAIT" from the plan is translated into
+                    # blocking my OWN next cell for the reactive BFS below rather than a
+                    # hard stop - if a detour exists, take it instead of sitting still;
+                    # if it doesn't, fall through to the plain shortest path with the
+                    # EMERGENCY stop / _proximity_speed_cap as the last-resort guard. No
+                    # peer_sync, no fresh peers, or no conflict-free plan within the
+                    # search horizon -> _cooperative_next_step returns None and this is
+                    # a no-op (Approach A unchanged).
+                    coop_step = (self._cooperative_next_step(current_coord, target_node)
+                                 if COOPERATIVE_PLANNING_ENABLED else None)
+                    coop_cell = None
+                    if coop_step and coop_step != "WAIT":
+                        dx, dy = DIRECTIONS[coop_step]
+                        coop_cell = (current_coord[0] + dx, current_coord[1] + dy)
+
+                    if coop_cell is not None and coop_cell != reactive_ahead_cell:
+                        desired_heading = coop_step
+                        print(f"  [cooperative] plan says {desired_heading}")
+                    else:
+                        if coop_step == "WAIT":
+                            step = DIRECTIONS.get(ROBOT_HEADING, (0, 0))
+                            wait_cell = (current_coord[0] + step[0], current_coord[1] + step[1])
+                            blocked_cells.add(wait_cell)
+                            print(f"  [cooperative] yielding at {current_coord} - routing around {wait_cell}")
+
                         desired_heading = next_heading(current_coord, target_node, GRID_NODES,
-                                                       prefer=ROBOT_HEADING)
-                    if desired_heading is None:
-                        print(f"!!! No path from {current_coord} to {target_node} - staying put")
-                        break
+                                                       blocked=blocked_cells, prefer=ROBOT_HEADING)
+                        if desired_heading is None and blocked_cells:
+                            # No detour exists (rare on an open grid). Fall back to the
+                            # unblocked shortest path - the EMERGENCY stop still keeps
+                            # the robots from actually touching.
+                            print("  [avoidance] no detour - holding to shortest path, emergency-stop will guard")
+                            desired_heading = next_heading(current_coord, target_node, GRID_NODES,
+                                                           prefer=ROBOT_HEADING)
+                        if desired_heading is None:
+                            print(f"!!! No path from {current_coord} to {target_node} - staying put")
+                            break
 
                     print(f"Heading: {ROBOT_HEADING} -> Desired: {desired_heading}")
 

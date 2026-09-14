@@ -44,13 +44,12 @@ STREAM_PORT = 5001
 
 # Which colour you're sampling. Only changes the printed label + which mask is
 # painted yellow on the preview; the HSV accumulation is whatever is in the box.
-SAMPLE = "green"                 # "pink" or "green"
+SAMPLE = "pink"                 # "pink" or "green"
 
 # Sample box, as fractions of the frame. Centre-bottom by default - that is where
 # the line sits for the follower (ROI_TOP = 0.55 in line_following.py).
 BOX_X0, BOX_X1 = 0.40, 0.60
 BOX_Y0, BOX_Y1 = 0.62, 0.80
-
 PRINT_PERIOD = 1.0
 P_LOW, P_HIGH = 0.02, 0.98      # percentile envelope (2%..98% ignores stray pixels)
 
