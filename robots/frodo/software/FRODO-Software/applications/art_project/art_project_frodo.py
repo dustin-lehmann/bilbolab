@@ -35,7 +35,7 @@ from aruco_utils import (
 )
 from servo_trigger import ArucoServoTrigger
 from grid_nav import grid_nodes, next_heading, direction_between, DIRECTIONS
-from path_planner import plan_cooperative_paths
+from path_planner import plan_cooperative_paths, astar_next_step
 from peer_sync import PeerSync
 
 # --- SERVO ---
@@ -129,10 +129,6 @@ TUNING_DEFAULTS = {
 
 ROBOT_TUNING = {
     "frodo1": {
-        # Deliberately IDENTICAL to frodo4 (user's call, for an apples-to-apples run).
-        # NOTE: frodo1 physically has a 120deg lens vs frodo4's 60deg, so it may
-        # still read the next row/column's marker as "this node" - if it does, put
-        # aruco_y_min ~0.45 / aruco_x_min-max 0.30-0.70 back here.
         "aruco_min_size_px": 140,
         "turn_kp": 2.0,
         "turn_angle_deg": 122.0,
@@ -284,8 +280,8 @@ ROBOT_PRIORITY = ["frodo1", "frodo2", "frodo3", "frodo4"]
 
 
 TEST_TARGET_BY_ROBOT = {
-    "frodo1": (6, 3),   # CITY_MAP id 16
-    "frodo4": (4, 2),   # CITY_MAP id 37
+    "frodo1": (5, 3),   # CITY_MAP id 16
+    "frodo4": (7, 2),   # CITY_MAP id 37
 }
 
 # Another robot seen closer than *_BLOCK_DISTANCE_M and within +-*_AHEAD_BEARING
@@ -743,6 +739,38 @@ class ArtProject:
         return desired_speed * frac
 
     # ------------------------------------------------------------------------------------------------------------------
+    def _peer_route_blocked_cells(self, target_node) -> set:
+        """Approach C: every fresh peer's OWN estimated shortest path (their last
+        broadcast current_node -> target_node, re-solved locally with plain
+        astar_next_step - same algorithm, no knowledge of their real heading/turn
+        history, just an estimate), unioned into one "stay off this" set.
+
+        Unlike Approach B (which only guarantees the two robots aren't in the same
+        cell at the same TIME, an assumption that quietly breaks the moment one
+        robot's actual speed drifts from the other's - a turn that takes longer, a
+        LINE LOST pause, ...), this ignores timing entirely: if I plan a route that
+        shares NO cell at all with a peer's route, we can't collide on it no matter
+        how our clocks drift. Symmetric / not priority-gated - ANY robot (including
+        the top-priority one, which otherwise never yields) reroutes around a peer's
+        known route the moment it hears it, not just whoever the camera currently
+        sees in the very next cell.
+
+        My OWN target is always excluded - a peer's route legitimately passing near
+        or through my target must not make my target unreachable; Approach A's
+        proximity/emergency checks still guard the actual arrival regardless."""
+        if self.peer_sync is None:
+            return set()
+        blocked = set()
+        for peer_id, (p_current, p_target) in self.peer_sync.get_fresh_peers().items():
+            if p_current is None or p_target is None:
+                continue
+            peer_path = astar_next_step(p_current, p_target, GRID_NODES)
+            if peer_path:
+                blocked.update(peer_path)
+        blocked.discard(target_node)
+        return blocked
+
+    # ------------------------------------------------------------------------------------------------------------------
     def _cooperative_next_step(self, current_coord, target_node):
         """Approach B (see the big comment above CITY_MAP): Cooperative A* over
         every robot's latest broadcast (current_node, target_node) from peer_sync.py.
@@ -913,6 +941,10 @@ class ArtProject:
         last_aruco_log = 0.0
         last_robot_hold_log = 0.0
         last_robot_sensor_log = 0.0
+        # 2026-09-14: wall-clock start of the CURRENT EMERGENCY/sighting-hold streak
+        # (None when not holding) - see the "resume timers" block right after the
+        # EMERGENCY STOP section for why this exists.
+        hold_started_at = None
 
         try:
             while True:
@@ -1027,6 +1059,8 @@ class ArtProject:
                     _emergency_hit = self._robot_emergency_ahead()
                     _sighting_hit = self._sighting_hold_active()
                     if _emergency_hit or _sighting_hit:
+                        if hold_started_at is None:
+                            hold_started_at = time.time()
                         frodo.control.setTrackSpeed(0.0, 0.0)
                         cv2.putText(display_frame, "ROBOT AHEAD - HOLDING", (30, 150),
                                     cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 255), 3)
@@ -1038,6 +1072,40 @@ class ArtProject:
                             self.frame_out = display_frame
                         time.sleep(0.05)
                         continue
+
+                # 2026-09-14: just came out of an EMERGENCY/sighting-hold streak - every
+                # wall-clock "start" timestamp below measures ACTIVE time spent trying to
+                # do something (creep straight, sweep for the line, ...), but the hold
+                # above freezes the robot via `continue` without advancing any of them,
+                # so a multi-second hold silently eats into - and can nearly exhaust - a
+                # budget the robot never got to actually use. Observed in the field:
+                # frodo4 finished a turn right as it sighted frodo1, held for the full
+                # OTHER_ROBOT_SIGHT_HOLD_S (4s) DURING its ADVANCING_FROM_TURN line
+                # re-acquire window (blind-creep + two sweeps, 5.45s total budget) - by
+                # the time the hold cleared only ~1.45s of real search time remained,
+                # the sweep gave up ("line not found by straight+sweep"), and the robot
+                # eventually hit the 30s MARKER_TIMEOUT_S backstop and failed the whole
+                # mission. Fix: shift every such timer forward by exactly how long the
+                # hold lasted, so each one resumes as if the freeze had never happened.
+                if hold_started_at is not None:
+                    _hold_elapsed = time.time() - hold_started_at
+                    hold_started_at = None
+                    if _hold_elapsed > 0:
+                        if turn_exit_start is not None:
+                            turn_exit_start += _hold_elapsed
+                        if turn_exit_sweep_start is not None:
+                            turn_exit_sweep_start += _hold_elapsed
+                        if turn_exit_centered_since is not None:
+                            turn_exit_centered_since += _hold_elapsed
+                        if pre_turn_start is not None:
+                            pre_turn_start += _hold_elapsed
+                        if last_accepted_marker_time is not None:
+                            last_accepted_marker_time += _hold_elapsed
+                        if line_lost_since is not None:
+                            line_lost_since += _hold_elapsed
+                        metronome_close_time += _hold_elapsed
+                        print(f"  [hold] resumed after {_hold_elapsed:.1f}s safety hold - "
+                              f"shifted state timers so it isn't charged against them")
 
                 # ================= ARUCO DETECTION =================
                 # The camera can be configured for a gray output (image_format="gray"
@@ -1230,6 +1298,17 @@ class ArtProject:
                         blocked_cells.add(reactive_ahead_cell)
                         print(f"  [avoidance] robot ahead - routing around {reactive_ahead_cell}")
 
+                    # Approach C: avoid every fresh peer's WHOLE estimated route (see
+                    # _peer_route_blocked_cells), not just whoever the camera sees in
+                    # the very next cell - timing-independent, so it can't be fooled by
+                    # one robot drifting off a schedule (a longer turn, a LINE LOST
+                    # pause, ...). Computed FIRST and used to VETO Approach B below -
+                    # see the 2026-09-14 note on coop_cell for why. Symmetric: not
+                    # gated on ROBOT_PRIORITY, so even the top-priority robot reroutes
+                    # the instant it hears a peer's route, instead of only ever being
+                    # yielded to.
+                    route_blocked = self._peer_route_blocked_cells(target_node)
+
                     # Approach B (re-wired 2026-09-14 - see _cooperative_next_step):
                     # Cooperative A* over what every robot last broadcast (peer_sync.py)
                     # plans a full conflict-free route - reserving cells AND edges over
@@ -1249,6 +1328,24 @@ class ArtProject:
                     # peer_sync, no fresh peers, or no conflict-free plan within the
                     # search horizon -> _cooperative_next_step returns None and this is
                     # a no-op (Approach A unchanged).
+                    #
+                    # 2026-09-14: Approach B only ever gets vetoed by the CURRENT
+                    # camera snapshot (reactive_ahead_cell) - its own space-time plan
+                    # can still say "keep going" step after step while a peer visibly
+                    # closes in, because it's only recomputed once per node (every few
+                    # seconds) off a <=0.5s-old broadcast, and a few seconds is plenty
+                    # for two robots converging in the same lane to go from "the plan
+                    # says this is fine" to almost touching. Observed in the field:
+                    # frodo1 kept getting "[cooperative] plan says WEST" node after
+                    # node while frodo4's marker distance visibly closed from 0.59m to
+                    # 0.26m in the SAME gap between two decisions, then only rerouted
+                    # once already inside the emergency-stop radius - by then the
+                    # mandatory pre-turn advance (still in the OLD heading) couldn't
+                    # even complete, deadlocked against the very robot it was trying to
+                    # avoid. Fix: never trust Approach B's suggested cell if it's also
+                    # somewhere on a peer's own route (route_blocked) - fall through to
+                    # Approach C (which has no notion of "the schedule still allows
+                    # this", only "is this cell anywhere on their path at all") instead.
                     coop_step = (self._cooperative_next_step(current_coord, target_node)
                                  if COOPERATIVE_PLANNING_ENABLED else None)
                     coop_cell = None
@@ -1256,7 +1353,10 @@ class ArtProject:
                         dx, dy = DIRECTIONS[coop_step]
                         coop_cell = (current_coord[0] + dx, current_coord[1] + dy)
 
-                    if coop_cell is not None and coop_cell != reactive_ahead_cell:
+                    use_coop = (coop_cell is not None
+                                and coop_cell != reactive_ahead_cell
+                                and coop_cell not in route_blocked)
+                    if use_coop:
                         desired_heading = coop_step
                         print(f"  [cooperative] plan says {desired_heading}")
                     else:
@@ -1265,9 +1365,24 @@ class ArtProject:
                             wait_cell = (current_coord[0] + step[0], current_coord[1] + step[1])
                             blocked_cells.add(wait_cell)
                             print(f"  [cooperative] yielding at {current_coord} - routing around {wait_cell}")
+                        elif coop_cell is not None and coop_cell in route_blocked:
+                            print(f"  [cooperative] plan said {coop_step} but {coop_cell} is on a "
+                                  f"peer's route - overruled by Approach C")
 
-                        desired_heading = next_heading(current_coord, target_node, GRID_NODES,
-                                                       blocked=blocked_cells, prefer=ROBOT_HEADING)
+                        # Tried first (most conservative); if no fully disjoint route
+                        # exists, fall back tier by tier - Approach A's real-time camera
+                        # checks stay the safety net at every tier.
+                        desired_heading = None
+                        if route_blocked - blocked_cells:
+                            desired_heading = next_heading(current_coord, target_node, GRID_NODES,
+                                                           blocked=blocked_cells | route_blocked,
+                                                           prefer=ROBOT_HEADING)
+                            if desired_heading is not None:
+                                print(f"  [route-avoid] avoiding {len(route_blocked)} cell(s) "
+                                      f"from other robots' routes")
+                        if desired_heading is None:
+                            desired_heading = next_heading(current_coord, target_node, GRID_NODES,
+                                                           blocked=blocked_cells, prefer=ROBOT_HEADING)
                         if desired_heading is None and blocked_cells:
                             # No detour exists (rare on an open grid). Fall back to the
                             # unblocked shortest path - the EMERGENCY stop still keeps
