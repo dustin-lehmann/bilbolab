@@ -153,7 +153,7 @@ class FRODO_Aruco_Settings:
     detection_rate : int
         Desired detection/processing rate [Hz].
     dictionary : int
-        OpenCV ArUco dictionary constant, e.g., cv2.aruco.DICT_4X4_100.
+        OpenCV ArUco dictionary constant, e.g., cv2.aruco.DICT_4X4_1000.
     marker_size : float
         Side length of the printed markers [m].
     marker_front : int
@@ -286,7 +286,7 @@ FRODO_MODEL_GENERAL = FRODO_Physical_Model(
 
 FRODO_CAMERA_SETTINGS_FRODO1 = FRODO_Camera_Settings(
     camera=PyCameraType.GS,
-    fov=np.deg2rad(120),
+    fov=np.deg2rad(60),  # same physical lens as frodo4 (was wrongly set to 120)
     resolution=(728, 544),
     camera_to_center_distance=0.0647,
     autofocus=False,
@@ -329,7 +329,7 @@ FRODO_CAMERA_SETTINGS_FRODO4 = FRODO_Camera_Settings(
     gain=10,
     exposure_time=4000,
     frame_rate=60,
-    image_format="gray",
+    image_format="rgb",  # art_project line following needs color (pink/green HSV masks)
 )
 
 CAMERA_SETTINGS: Dict[str, FRODO_Camera_Settings] = {
@@ -378,36 +378,51 @@ OPTITRACK_SETTINGS: Dict[str, FRODO_Optitrack_Settings] = {
 
 # === FRODO: Per-robot ArUco settings ==================================================================================
 
+# NOTE: dictionary is DICT_4X4_1000 (not the old DICT_4X4_100) so that these
+# robot-identity markers use the SAME dictionary as the art_project floor grid
+# (see ARUCO_DICT_TYPE in applications/art_project/aruco_utils.py). Different
+# 4x4 dictionary sizes (50/100/250/1000) are NOT nested - the same numeric ID
+# encodes a completely different bit pattern in each one, which is exactly
+# what made marker 52 (allocated to FRODO3 here) undetectable when reused as
+# an art_project grid node under DICT_4X4_1000. Changing this requires
+# reprinting/remounting the physical body markers for all four robots.
+#
+# Body-marker IDs are in the 900s ON PURPOSE: the art_project floor grid uses
+# 0-53 (CITY_MAP) and the metronome servo triggers use 995-999. Keeping body
+# markers out of both ranges means one robot's camera never mistakes another
+# robot's body marker for a grid node (which produced bogus position fixes) or
+# a servo trigger. Generate the printable images with
+# applications/art_project/generate_body_markers.py.
 ARUCO_SETTINGS_FRODO1 = FRODO_Aruco_Settings(
     detection_rate=15,
-    dictionary=cv2.aruco.DICT_4X4_100,
+    dictionary=cv2.aruco.DICT_4X4_1000,
     marker_size=0.08,
-    marker_front=18,
-    marker_back=19,
+    marker_front=900,
+    marker_back=901,
 )
 
 ARUCO_SETTINGS_FRODO2 = FRODO_Aruco_Settings(
     detection_rate=15,
-    dictionary=cv2.aruco.DICT_4X4_100,
+    dictionary=cv2.aruco.DICT_4X4_1000,
     marker_size=0.08,
-    marker_front=50,
-    marker_back=51,
+    marker_front=902,
+    marker_back=903,
 )
 
 ARUCO_SETTINGS_FRODO3 = FRODO_Aruco_Settings(
     detection_rate=15,
-    dictionary=cv2.aruco.DICT_4X4_100,
+    dictionary=cv2.aruco.DICT_4X4_1000,
     marker_size=0.08,
-    marker_front=52,
-    marker_back=53,
+    marker_front=904,
+    marker_back=905,
 )
 
 ARUCO_SETTINGS_FRODO4 = FRODO_Aruco_Settings(
     detection_rate=15,
-    dictionary=cv2.aruco.DICT_4X4_100,
+    dictionary=cv2.aruco.DICT_4X4_1000,
     marker_size=0.08,
-    marker_front=14,
-    marker_back=15,
+    marker_front=906,
+    marker_back=907,
 )
 
 ARUCO_SETTINGS: Dict[str, FRODO_Aruco_Settings] = {
@@ -485,8 +500,37 @@ def get_all_aruco_ids() -> List[int]:
     for static_id, static_def in STATIC_DEFINITIONS.items():
         ids.extend(range(static_def.aruco_front, static_def.aruco_back + 1))
 
+    # art_project robot BODY markers (ROBOT_BODY_MARKERS in
+    # applications/art_project/art_project_frodo.py): frodo1 wears 995 (front) /
+    # 996 (back), frodo4 wears 997 / 998. art_project's reactive collision
+    # avoidance reads frodo.sensors' aruco_measurements, so these IDs must
+    # survive the detector allowlist or _nearest_robot_ahead() sees nothing.
+    ids.extend(ART_PROJECT_BODY_MARKER_IDS)
+
     # Deduplicate and sort for stability
     return sorted(set(ids))
+
+
+# art_project robot BODY markers are printed much smaller (4cm side) than the
+# floor/static markers ArucoDetector otherwise assumes (see ARUCO_SETTINGS_*
+# below, marker_size=0.08 = 8cm). estimatePoseSingleMarkers assumes one real-
+# world size per batch, so without a size override a 4cm body marker gets pose-
+# estimated as if it were 8cm - the computed distance comes out ~2x the true
+# distance (a marker physically half the assumed size reads as roughly twice
+# as far away), which silently defeats art_project's distance-threshold
+# collision avoidance (_nearest_robot_ahead in art_project_frodo.py) - it never
+# sees the other robot as close as it actually is. See
+# ArucoDetector.marker_size_overrides / FRODO_Sensors.
+ART_PROJECT_BODY_MARKER_IDS = (995, 996, 997, 998)
+ART_PROJECT_BODY_MARKER_SIZE_M = 0.04
+
+
+def get_aruco_marker_size_overrides() -> Dict[int, float]:
+    """marker_id -> real physical side length (m) for IDs whose size differs
+    from the global default (ARUCO_SETTINGS_*.marker_size / STATIC marker
+    size) - currently just the art_project body markers. Passed straight
+    through to ArucoDetector(marker_size_overrides=...) by FRODO_Sensors."""
+    return {mid: ART_PROJECT_BODY_MARKER_SIZE_M for mid in ART_PROJECT_BODY_MARKER_IDS}
 
 
 # ======================================================================================================================
