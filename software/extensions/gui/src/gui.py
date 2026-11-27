@@ -537,6 +537,11 @@ class Page:
         return widget
 
     # ------------------------------------------------------------------------------------------------------------------
+    def add(self, widget, row=None, column=None, width=2, height=2) -> Widget:
+        """Same as addWidget. A page is a grid, and every layout node adds children with `add()`."""
+        return self.addWidget(widget, row=row, column=column, width=width, height=height)
+
+    # ------------------------------------------------------------------------------------------------------------------
     def removeWidget(self, widget: Widget):
         if widget.id not in self.objects:
             raise ValueError(f"Object with id {widget.id} does not exist on page {self.id}")

@@ -35,6 +35,8 @@ import {CameraWidget} from "./js/camera.js";
 import {BilboLimboWidget} from "./js/bilbo_limbo.js";
 import {ExperimentDesignerWidget} from "./js/experiment_designer_widget.js";
 
+import {CollapsibleWidget, StackWidget, TabsWidget} from "./js/layout.js";
+
 export let OBJECT_MAPPING = {
     'ButtonWidget': ButtonWidget,
     'button': ButtonWidget,
@@ -80,7 +82,10 @@ export let OBJECT_MAPPING = {
     'bilbo_mode': BilboModeWidget,
     'camera': CameraWidget,
     'bilbo_limbo': BilboLimboWidget,
-    'experiment_designer': ExperimentDesignerWidget
+    'experiment_designer': ExperimentDesignerWidget,
+    'stack': StackWidget,
+    'tabs': TabsWidget,
+    'collapsible': CollapsibleWidget,
 }
 
 /**

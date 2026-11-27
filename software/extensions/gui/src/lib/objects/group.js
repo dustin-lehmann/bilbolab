@@ -201,10 +201,9 @@ export class WidgetGroup extends Widget {
             return null;
         }
 
-        if (rest && child instanceof WidgetGroup) {
-            return child.getObjectByPath(rest);
-        }
-        return child;
+        if (!rest) return child;
+        // any child that has children of its own (group, layout node, container wrapper) resolves the rest
+        return typeof child.getObjectByPath === 'function' ? child.getObjectByPath(rest) : null;
     }
 
     /** Adds a child object into the grid */
@@ -664,10 +663,9 @@ export class PagedGroupsWidget extends Widget {
             return null;
         }
 
-        if (rest && child instanceof WidgetGroup) {
-            return child.getObjectByPath(rest);
-        }
-        return child;
+        if (!rest) return child;
+        // any child that has children of its own (group, layout node, container wrapper) resolves the rest
+        return typeof child.getObjectByPath === 'function' ? child.getObjectByPath(rest) : null;
     }
 
     /* -------------------------------------------------------------------------------------------------------------- */
