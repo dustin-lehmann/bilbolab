@@ -228,7 +228,7 @@ def main():
             widget_id=f'theme_{name.lower()}',
             text=name,
             color=color,
-            config={'fontSize': 10},
+            font_size=10,
         )
         row = 13 + (i // 3) * 2
         col = 1 + (i % 3) * 4

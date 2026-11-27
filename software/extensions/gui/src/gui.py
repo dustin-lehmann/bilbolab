@@ -27,7 +27,7 @@ from extensions.gui.src.lib.cli_terminal.cli_terminal import CLI_Terminal
 from extensions.gui.src.lib.messages import RemoveMessage, RemoveMessageData, AddMessage, AddMessageData, \
     HandshakeMessage, RequestMessage, RequestMessageData, ResponseMessage
 from extensions.gui.src.lib.objects.objects import Widget_Group, Widget, UpdateMessage, \
-    FunctionMessage, ObjectMessage, as_widget
+    FunctionMessage, ObjectMessage, as_widget, Widget_GroupConfig
 from extensions.gui.src.lib.objects import grid
 from extensions.gui.src.lib.objects.python.callout import CalloutHandler
 from extensions.gui.src.lib.objects.python.indicators import BatteryIndicatorWidget, NetworkIndicator, \
@@ -52,14 +52,9 @@ class GUI_UpdateMessage:
 class CategoryHeadbar(Widget_Group):
 
     def __init__(self, group_id, category, **kwargs):
-        super(CategoryHeadbar, self).__init__(group_id, **kwargs)
-
-        default_config = {
-            'rows': 1,
-            'columns': 20,
-        }
-
-        self.config = update_dict(self.config, default_config, kwargs)
+        # kwargs are the category's options; only the ones a group knows are meant for the head bar
+        group_options = {key: value for key, value in kwargs.items() if key in Widget_GroupConfig.field_names()}
+        super(CategoryHeadbar, self).__init__(group_id, **{'rows': 1, 'columns': 20, **group_options})
         self.category = category
         self.parent = self.category
 

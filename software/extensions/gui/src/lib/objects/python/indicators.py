@@ -3,25 +3,33 @@ from typing import Any
 from core.utils.callbacks import CallbackContainer, callback_definition
 from extensions.gui.src.lib.objects.objects import Widget
 from core.utils.dict_utils import update_dict, ObservableDict
+import dataclasses
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 # === CIRCLE INDICATOR =================================================================================================
+@dataclasses.dataclass
+class CircleIndicatorConfig(WidgetConfig):
+    background_color: Any = 'transparent'
+    color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.8])  # Color of the circle indicator
+    visible: bool = True  # Whether the circle indicator is visible
+    size: int | float = 50  # Diameter of the circle indicator in percentage of the widget's width
+    blinking: bool = False  # Whether the circle indicator is blinking
+    blinking_frequency: float = 1.0  # Speed of the blinking animation
+
+    # Options declared only by the frontend (CircleIndicator in src/lib/objects/js/indicators.js). None: the frontend default applies.
+    diameter: Any = None
+
+    _optional = WidgetConfig._optional + ('diameter',)
+
+
 class CircleIndicator(Widget):
     type = 'circle_indicator'
 
     def __init__(self, widget_id=None, **kwargs):
         super().__init__(widget_id, **kwargs)
 
-        default_config = {
-            'background_color': 'transparent',
-            'color': [1, 1, 1, 0.8],  # Color of the circle indicator
-            'visible': True,  # Whether the circle indicator is visible
-            'size': 50,  # Diameter of the circle indicator in percentage of the widget's width
-            'blinking': False,  # Whether the circle indicator is blinking
-            'blinking_frequency': 1.0,  # Speed of the blinking animation
-        }
-
-        self.config = {**default_config, **kwargs}
+        self.config = CircleIndicatorConfig.from_kwargs(kwargs, owner=self)
 
     # ------------------------------------------------------------------------------------------------------------------
     def getConfiguration(self) -> dict:
@@ -45,6 +53,17 @@ class CircleIndicator(Widget):
 
 
 # === LOADING INDICATOR ================================================================================================
+@dataclasses.dataclass
+class LoadingIndicatorConfig(WidgetConfig):
+    background_color: Any = 'transparent'
+    color: Any = dataclasses.field(default_factory=lambda: [0.8, 0.8, 0.8])  # Color of the loading indicator
+    thickness: int | float = 20  # Percentage of the width of the circle relative to its diameter
+    size: int | float = 50  # Size of the loading indicator in percentage of the widget's width
+    speed: float = 1.0  # Speed of the spinning animation
+    spinning: bool = True
+    visible: bool = True  # Whether the loading indicator is visible
+
+
 class LoadingIndicator(Widget):
     type = 'loading_indicator'
 
@@ -54,17 +73,7 @@ class LoadingIndicator(Widget):
     def __init__(self, widget_id, **kwargs):
         super().__init__(widget_id, **kwargs)
 
-        default_config = {
-            'background_color': 'transparent',
-            'color': [0.8, 0.8, 0.8],  # Color of the loading indicator
-            'thickness': 20,  # Percentage of the width of the circle relative to its diameter
-            'size': 50,  # Size of the loading indicator in percentage of the widget's width
-            'speed': 1.0,  # Speed of the spinning animation
-            'spinning': True,
-            'visible': True,  # Whether the loading indicator is visible
-        }
-
-        self.config = {**default_config, **kwargs}
+        self.config = LoadingIndicatorConfig.from_kwargs(kwargs, owner=self)
 
     # ------------------------------------------------------------------------------------------------------------------
     @property
@@ -103,6 +112,33 @@ class LoadingIndicator(Widget):
 
 
 # === PROGRESS INDICATOR ===============================================================================================
+@dataclasses.dataclass
+class ProgressIndicatorConfig(WidgetConfig):
+    background_color: Any = 'transparent'
+    track_fill_color: Any = dataclasses.field(default_factory=lambda: [0, 0.8, 0, 0.5])  # Color of the progress indicator
+    track_visible: bool = True
+    type: str = 'linear'  # Type of the progress indicator (linear or circular)
+    direction: str = 'horizontal'  # Direction of the progress indicator (horizontal or vertical)
+    thickness: int | float = 10  # Percentage of the line thickness relative to its width
+    thickness_mode: str = 'absolute'
+    value: float = 0.0  # Value of the progress indicator
+    title: str = ''  # Title of the progress indicator
+    title_position: str = 'top'  # 'top' or 'left'
+    label: str = ''  # Label of the progress indicator
+    label_position: str = 'bottom'  # 'bottom' or 'right'
+
+    # Options declared only by the frontend (ProgressIndicator in src/lib/objects/js/indicators.js). None: the frontend default applies.
+    color: Any = None
+    track_outline_color: Any = None
+    title_color: Any = None
+    label_color: Any = None
+    ticks: Any = None
+    tick_labels: Any = None
+    ticks_color: Any = None
+
+    _optional = WidgetConfig._optional + ('color', 'track_outline_color', 'title_color', 'label_color', 'ticks', 'tick_labels', 'ticks_color',)
+
+
 class ProgressIndicator(Widget):
     type = 'progress_indicator'
     value: float  # Value between 0 and 1
@@ -110,22 +146,7 @@ class ProgressIndicator(Widget):
     def __init__(self, widget_id, **kwargs):
         super().__init__(widget_id, **kwargs)
 
-        default_config = {
-            'background_color': 'transparent',
-            'track_fill_color': [0, 0.8, 0, 0.5],  # Color of the progress indicator
-            'track_visible': True,
-            'type': 'linear',  # Type of the progress indicator (linear or circular)
-            'direction': 'horizontal',  # Direction of the progress indicator (horizontal or vertical)
-            'thickness': 10,  # Percentage of the line thickness relative to its width
-            'thickness_mode': 'absolute',
-            'value': 0.0,  # Value of the progress indicator
-            'title': '',  # Title of the progress indicator
-            'title_position': 'top',  # 'top' or 'left'
-            'label': '',  # Label of the progress indicator
-            'label_position': 'bottom',  # 'bottom' or 'right'
-        }
-
-        self.config = update_dict(self.config, default_config, kwargs)
+        self.config = ProgressIndicatorConfig.from_kwargs(kwargs, owner=self, base=self.config)
 
         if self.config.get('label_position') == 'right':
             self.logger.warning(
@@ -176,26 +197,25 @@ class ProgressIndicator(Widget):
 
 
 # === BATTERY INDICATOR ================================================================================================
+@dataclasses.dataclass
+class BatteryIndicatorWidgetConfig(WidgetConfig):
+    show: str = 'percentage'  # 'percentage', 'voltage', or None
+    label_position: str = 'center'  # 'left', 'center', 'right'
+    label_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 1])  # RGBA
+    thresholds: Any = dataclasses.field(default_factory=lambda: {'low': 0.2, 'medium': 0.7})
+    value: float = 0.6  # 0.0 .. 1.0
+    voltage: float = 0.1  # numeric
+    visible: bool = True
+    background_color: Any = 'transparent'
+
+
 class BatteryIndicatorWidget(Widget):
     type = 'battery_indicator'
 
     def __init__(self, widget_id, **kwargs):
         super().__init__(widget_id, **kwargs)
 
-        default_config = {
-            'show': 'percentage',  # 'percentage', 'voltage', or None
-            'label_position': 'center',  # 'left', 'center', 'right'
-            'label_color': [1, 1, 1, 1],  # RGBA
-            'thresholds': {  # thresholds applied to value (0..1)
-                'low': 0.2,
-                'medium': 0.7,
-            },
-            'value': 0.6,  # 0.0 .. 1.0
-            'voltage': 0.1,  # numeric
-            'visible': True,
-            'background_color': 'transparent',
-        }
-        self.config = {**default_config, **kwargs}
+        self.config = BatteryIndicatorWidgetConfig.from_kwargs(kwargs, owner=self)
 
     # ----- properties --------------------------------------------------------------------------------------------------
     @property
@@ -260,19 +280,21 @@ class BatteryIndicatorWidget(Widget):
 
 
 # === CONNECTION INDICATOR =============================================================================================
+@dataclasses.dataclass
+class ConnectionIndicatorConfig(WidgetConfig):
+    color: Any = dataclasses.field(default_factory=lambda: [0.8, 0.8, 0.8, 1])  # RGBA for filled bars/border
+    value: str = 'medium'  # 'low', 'medium', 'high'
+    visible: bool = True
+    background_color: Any = 'transparent'
+
+
 class ConnectionIndicator(Widget):
     type = 'connection_indicator'
 
     def __init__(self, widget_id, **kwargs):
         super().__init__(widget_id, **kwargs)
 
-        default_config = {
-            'color': [0.8, 0.8, 0.8, 1],  # RGBA for filled bars/border
-            'value': 'medium',  # 'low', 'medium', 'high'
-            'visible': True,
-            'background_color': 'transparent',
-        }
-        self.config = {**default_config, **kwargs}
+        self.config = ConnectionIndicatorConfig.from_kwargs(kwargs, owner=self)
 
     # ----- properties --------------------------------------------------------------------------------------------------
     @property
@@ -304,19 +326,21 @@ class ConnectionIndicator(Widget):
 
 
 # === INTERNET INDICATOR ===============================================================================================
+@dataclasses.dataclass
+class InternetIndicatorConfig(WidgetConfig):
+    available: bool = True  # True → icon on; False → crossed out
+    visible: bool = True
+    background_color: Any = 'transparent'
+    fit_to_container: bool = True
+
+
 class InternetIndicator(Widget):
     type = 'internet_indicator'
 
     def __init__(self, widget_id, **kwargs):
         super().__init__(widget_id, **kwargs)
 
-        default_config = {
-            'available': True,  # True → icon on; False → crossed out
-            'visible': True,
-            'background_color': 'transparent',
-            'fit_to_container': True,
-        }
-        self.config = {**default_config, **kwargs}
+        self.config = InternetIndicatorConfig.from_kwargs(kwargs, owner=self)
 
     # ----- properties --------------------------------------------------------------------------------------------------
     @property
@@ -346,18 +370,20 @@ class InternetIndicator(Widget):
 
 
 # === NETWORK INDICATOR ================================================================================================
+@dataclasses.dataclass
+class NetworkIndicatorConfig(WidgetConfig):
+    available: bool = True  # True → icon on; False → crossed out
+    visible: bool = True
+    background_color: Any = 'transparent'
+
+
 class NetworkIndicator(Widget):
     type = 'network_indicator'
 
     def __init__(self, widget_id, **kwargs):
         super().__init__(widget_id, **kwargs)
 
-        default_config = {
-            'available': True,  # True → icon on; False → crossed out
-            'visible': True,
-            'background_color': 'transparent',
-        }
-        self.config = {**default_config, **kwargs}
+        self.config = NetworkIndicatorConfig.from_kwargs(kwargs, owner=self)
 
     # ----- properties --------------------------------------------------------------------------------------------------
     @property
@@ -392,20 +418,22 @@ class JoystickIndicatorCallbacks:
     click: CallbackContainer
 
 
+@dataclasses.dataclass
+class JoystickIndicatorConfig(WidgetConfig):
+    available: bool = True
+    use_png_icon: bool = True  # choose img vs emoji/div on front‑end
+    png_icon_path: str = '/gamepad.png'  # path for PNG icon (if used client‑side)
+    visible: bool = True
+    background_color: Any = 'transparent'
+
+
 class JoystickIndicator(Widget):
     type = 'joystick_indicator'
 
     def __init__(self, widget_id, **kwargs):
         super().__init__(widget_id, **kwargs)
 
-        default_config = {
-            'available': True,
-            'use_png_icon': True,  # choose img vs emoji/div on front‑end
-            'png_icon_path': '/gamepad.png',  # path for PNG icon (if used client‑side)
-            'visible': True,
-            'background_color': 'transparent',
-        }
-        self.config = {**default_config, **kwargs}
+        self.config = JoystickIndicatorConfig.from_kwargs(kwargs, owner=self)
         self.callbacks = JoystickIndicatorCallbacks()
 
     # ----- properties --------------------------------------------------------------------------------------------------

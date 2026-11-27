@@ -4,6 +4,8 @@ from core.utils.callbacks import callback_definition, CallbackContainer, Callbac
 from core.utils.dict_utils import update_dict
 from core.utils.logging_utils import Logger
 from extensions.gui.src.lib.objects.objects import Widget, Widget_Callbacks
+import dataclasses
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 # === BUTTON ===========================================================================================================
@@ -15,10 +17,34 @@ class ButtonCallbacks(Widget_Callbacks):
     rightClick: CallbackContainer
 
 
+@dataclasses.dataclass
+class ButtonConfig(WidgetConfig):
+    text: str = ''
+    color: Any = dataclasses.field(default_factory=lambda: [0.2, 0.2, 0.2])
+    text_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.8])
+    font_size: int | float = 10
+
+    # Options declared only by the frontend (ButtonWidget in src/lib/objects/js/buttons.js). None: the frontend default applies.
+    visible: Any = None
+    text_position: Any = None
+    icon: Any = None
+    icon_size: Any = None
+    top_icon: Any = None
+    top_icon_alignment: Any = None
+    top_icon_size: Any = None
+    adjust_icon_size: Any = None
+    image: Any = None
+    image_width: Any = None
+    image_height: Any = None
+    image_opacity: Any = None
+
+    _optional = WidgetConfig._optional + ('visible', 'text_position', 'icon', 'icon_size', 'top_icon', 'top_icon_alignment', 'top_icon_size', 'adjust_icon_size', 'image', 'image_width', 'image_height', 'image_opacity',)
+
+
 class Button(Widget):
     type = 'button'
     text: str
-    config: dict
+    config: ButtonConfig
 
     callbacks: ButtonCallbacks
 
@@ -28,18 +54,11 @@ class Button(Widget):
 
         self.text = text if text is not None else widget_id
 
-        default_config = {
-            'text': '',
-            'color': [0.2, 0.2, 0.2],
-            'text_color': [1, 1, 1, 0.8],
-            'font_size': 10,
-        }
-
         self.logger = Logger(f"Button {self.id}", 'DEBUG')
         self.callbacks = ButtonCallbacks()
 
         # self.config = {**default_config, **kwargs}
-        self.config = update_dict(self.config, default_config, kwargs, allow_add=True)
+        self.config = ButtonConfig.from_kwargs(kwargs, owner=self, base=self.config)
 
         if text is not None:
             self.config['text'] = text
@@ -92,12 +111,31 @@ class MultiStateButtonCallbacks(Widget_Callbacks):
     state: CallbackContainer
 
 
+@dataclasses.dataclass
+class MultiStateButtonConfig(WidgetConfig):
+    color: Any = dataclasses.field(default_factory=lambda: [0.2, 0.2, 0.2])
+    textColor: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.8])
+    fontSize: int | float = 12
+
+    # Options declared only by the frontend (MultiStateButtonWidget in src/lib/objects/js/buttons.js). None: the frontend default applies.
+    visible: Any = None
+    text_color: Any = None
+    states: Any = None
+    state_index: Any = None
+    text: Any = None
+    title: Any = None
+    font_size: Any = None
+    title_font_size: Any = None
+
+    _optional = WidgetConfig._optional + ('visible', 'text_color', 'states', 'state_index', 'text', 'title', 'font_size', 'title_font_size',)
+
+
 class MultiStateButton(Widget):
     type: str = 'multi_state_button'
 
     callbacks: MultiStateButtonCallbacks
 
-    config: dict
+    config: MultiStateButtonConfig
     states: list[str]
     state: str
 
@@ -107,13 +145,7 @@ class MultiStateButton(Widget):
     def __init__(self, id, states, current_state=None, config=None, **kwargs):
         super().__init__(id)
 
-        default_config = {
-            'color': [0.2, 0.2, 0.2],
-            'textColor': [1, 1, 1, 0.8],
-            'fontSize': 12,
-        }
-
-        self.config = update_dict(default_config, kwargs)
+        self.config = MultiStateButtonConfig.from_kwargs(kwargs, owner=self)
 
         # self.config = {**default_config, **(config or {}), **kwargs}
 

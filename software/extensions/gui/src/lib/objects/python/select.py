@@ -3,6 +3,8 @@ from typing import Any
 from core.utils.callbacks import callback_definition, CallbackContainer
 from core.utils.logging_utils import Logger
 from extensions.gui.src.lib.objects.objects import Widget
+import dataclasses
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 @callback_definition
@@ -14,6 +16,25 @@ class MultiSelectWidgetCallbacks:
     """
     selection_changed: CallbackContainer
     long_click: CallbackContainer
+
+
+@dataclasses.dataclass
+class MultiSelectWidgetConfig(WidgetConfig):
+    lockable: bool = False
+    locked: bool = False
+    title: Any = None
+    title_position: str = 'top'  # 'top' or 'left'
+    titleStyle: str = 'bold'
+    color: Any = dataclasses.field(default_factory=lambda: [0.2, 0.2, 0.2])
+    text_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1])
+    visible: bool = True
+
+    # Options declared only by the frontend (MultiSelectWidget in src/lib/objects/js/select.js). None: the frontend default applies.
+    options: Any = None
+    value: Any = None
+    titlePosition: Any = None
+
+    _optional = WidgetConfig._optional + ('options', 'value', 'titlePosition',)
 
 
 class MultiSelectWidget(Widget):
@@ -44,19 +65,8 @@ class MultiSelectWidget(Widget):
             config = {}
 
         # Default configuration values
-        default_config = {
-            "lockable": False,
-            "locked": False,
-            "title": None,
-            "title_position": 'top',  # 'top' or 'left'
-            "titleStyle": 'bold',
-            "color": [0.2, 0.2, 0.2],
-            "text_color": [1, 1, 1],
-            "visible": True,
-        }
-
         # Merge defaults, caller args, and any extra kwargs
-        self.config = {**default_config, **config, **kwargs}
+        self.config = MultiSelectWidgetConfig.from_kwargs({**config, **kwargs}, owner=self)
 
         if self.config['title'] is None:
             self.config['title'] = self.id

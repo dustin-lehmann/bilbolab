@@ -10,6 +10,9 @@ from core.utils.dict_utils import update_dict
 from core.utils.logging_utils import Logger
 from extensions.gui.src.lib.objects.objects import Widget, Widget_Callbacks
 from extensions.gui.src.lib.objects.python.experiment_graph import ExperimentGraph
+import dataclasses
+from typing import Any
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 # Path to the experiment_designer public/templates directory
 _TEMPLATES_DIR = os.path.join(os.path.dirname(__file__), '..', '..', '..', '..', '..', 'apps', 'experiment_designer', 'public', 'templates')
@@ -94,6 +97,17 @@ class ExperimentDesignerCallbacks(Widget_Callbacks):
     stop: CallbackContainer
 
 
+@dataclasses.dataclass
+class ExperimentDesignerWidgetConfig(WidgetConfig):
+    dark_mode: bool = True
+    show_toolbar: bool = True
+    show_yaml_preview: bool = False
+    show_experiment_tabs: bool = False
+    read_only: bool = False
+    action_library: Any = None
+    transparent: bool = False
+
+
 class ExperimentDesignerWidget(Widget):
     type = 'experiment_designer'
 
@@ -103,17 +117,7 @@ class ExperimentDesignerWidget(Widget):
     def __init__(self, widget_id: str, on_play=None, on_stop=None, **kwargs):
         super().__init__(widget_id, **kwargs)
 
-        default_config = {
-            'dark_mode': True,
-            'show_toolbar': True,
-            'show_yaml_preview': False,
-            'show_experiment_tabs': False,
-            'read_only': False,
-            'action_library': None,
-            'transparent': False,
-        }
-
-        self.config = update_dict(default_config, kwargs)
+        self.config = ExperimentDesignerWidgetConfig.from_kwargs(kwargs, owner=self)
         self.callbacks = ExperimentDesignerCallbacks()
 
         # Canonical graph model (source of truth)

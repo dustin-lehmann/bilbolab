@@ -2,6 +2,8 @@ from typing import Any, Optional
 
 from core.utils.callbacks import callback_definition, CallbackContainer
 from extensions.gui.src.lib.objects.objects import Widget
+import dataclasses
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 # ======================================================================================================================
@@ -9,6 +11,30 @@ from extensions.gui.src.lib.objects.objects import Widget
 class SliderWidgetCallbacks:
     value_changed: CallbackContainer
     click: CallbackContainer
+
+
+@dataclasses.dataclass
+class SliderWidgetConfig(WidgetConfig):
+    title: Any = None
+    color: Any = dataclasses.field(default_factory=lambda: [0.7, 0.7, 0.7])
+    text_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1])
+    fontSize: int | float = 12
+    direction: str = 'horizontal'
+    continuousUpdates: bool = False
+    ticks: Any = None
+    snapToTicks: bool = False
+    automaticResetValue: Any = None
+
+    # Options declared only by the frontend (SliderWidget in src/lib/objects/js/sliders.js). None: the frontend default applies.
+    visible: Any = None
+    min_value: Any = None
+    max_value: Any = None
+    value: Any = None
+    increment: Any = None
+    maxContinuousUpdatesPerSecond: Any = None
+    automaticReset: Any = None
+
+    _optional = WidgetConfig._optional + ('visible', 'min_value', 'max_value', 'value', 'increment', 'maxContinuousUpdatesPerSecond', 'automaticReset',)
 
 
 class SliderWidget(Widget):
@@ -21,19 +47,7 @@ class SliderWidget(Widget):
         if config is None:
             config = {}
 
-        default_config = {
-            'title': None,
-            'color': [0.7, 0.7, 0.7],
-            'text_color': [1, 1, 1],
-            'fontSize': 12,
-            'direction': 'horizontal',
-            'continuousUpdates': False,
-            'ticks': None,
-            'snapToTicks': False,
-            'automaticResetValue': None,
-        }
-
-        self.config = {**default_config, **config, **kwargs}
+        self.config = SliderWidgetConfig.from_kwargs({**config, **kwargs}, owner=self)
 
         self.callbacks = SliderWidgetCallbacks()
 
@@ -120,6 +134,36 @@ class ClassicSliderWidgetCallbacks:
     click: CallbackContainer
 
 
+@dataclasses.dataclass
+class ClassicSliderWidgetConfig(WidgetConfig):
+    title: Any = None
+    titlePosition: str = 'top'  # 'top' | 'bottom' | 'left' | 'right'
+    valuePosition: str = 'center'  # 'top' | 'bottom' | 'left' | 'right' | 'center'
+    visible: bool = True
+    backgroundColor: Any = '#444'
+    stemColor: Any = '#888'
+    handleColor: Any = '#ccc'
+    text_color: Any = '#fff'
+    direction: str = 'horizontal'  # 'horizontal' | 'vertical'
+    continuousUpdates: bool = False
+    snapToTicks: bool = False
+    ticks: Any = dataclasses.field(default_factory=lambda: [])  # List[float]
+    automaticResetValue: Any = None  # float or None
+
+    # Options declared only by the frontend (ClassicSliderWidget in src/lib/objects/js/sliders.js). None: the frontend default applies.
+    title_position: Any = None
+    valueFontSize: Any = None
+    titleFontSize: Any = None
+    min_value: Any = None
+    max_value: Any = None
+    value: Any = None
+    increment: Any = None
+    maxContinuousUpdatesPerSecond: Any = None
+    automaticReset: Any = None
+
+    _optional = WidgetConfig._optional + ('title_position', 'valueFontSize', 'titleFontSize', 'min_value', 'max_value', 'value', 'increment', 'maxContinuousUpdatesPerSecond', 'automaticReset',)
+
+
 class ClassicSliderWidget(Widget):
     """
     A “classic” slider widget with configurable title, colors, tick marks, snapping, and automatic reset.
@@ -146,24 +190,8 @@ class ClassicSliderWidget(Widget):
             config = {}
 
         # Default configuration parameters
-        default_config = {
-            'title': None,
-            'titlePosition': 'top',  # 'top' | 'bottom' | 'left' | 'right'
-            'valuePosition': 'center',  # 'top' | 'bottom' | 'left' | 'right' | 'center'
-            'visible': True,
-            'backgroundColor': '#444',
-            'stemColor': '#888',
-            'handleColor': '#ccc',
-            'text_color': '#fff',
-            'direction': 'horizontal',  # 'horizontal' | 'vertical'
-            'continuousUpdates': False,
-            'snapToTicks': False,
-            'ticks': [],  # List[float]
-            'automaticResetValue': None  # float or None
-        }
-
         # Merge defaults, config dict, and any extra kwargs
-        self.config = {**default_config, **(config or {}), **kwargs}
+        self.config = ClassicSliderWidgetConfig.from_kwargs({**(config or {}), **kwargs}, owner=self)
 
         self.callbacks = ClassicSliderWidgetCallbacks()
 

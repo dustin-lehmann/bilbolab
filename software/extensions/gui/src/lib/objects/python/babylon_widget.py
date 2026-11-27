@@ -1,6 +1,14 @@
 from core.utils.dict_utils import update_dict
 from extensions.libs.babylon.src.babylon import BabylonVisualization
 from extensions.gui.src.lib.objects.objects import Widget
+import dataclasses
+from typing import Any
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
+
+
+@dataclasses.dataclass
+class BabylonWidgetConfig(WidgetConfig):
+    babylon_id: str = 'babylon'
 
 
 class BabylonWidget(Widget):
@@ -12,11 +20,7 @@ class BabylonWidget(Widget):
     def __init__(self, widget_id: str, **kwargs):
         super().__init__(widget_id, **kwargs)
 
-        default_config = {
-            'babylon_id': 'babylon'
-        }
-
-        self.config = update_dict(default_config, kwargs)
+        self.config = BabylonWidgetConfig.from_kwargs(kwargs, owner=self)
 
     # === METHODS ======================================================================================================
     def getConfiguration(self) -> dict:

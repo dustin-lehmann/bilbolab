@@ -6,6 +6,9 @@ from core.utils.events import event_definition, Event
 from core.utils.files import get_absolute_path
 from core.utils.time import delayed_execution, Timer
 from extensions.gui.src.lib.objects.objects import Widget
+import dataclasses
+from typing import Any
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 @callback_definition
@@ -20,6 +23,25 @@ class DirectoryWidgetEvents:
     selected: Event
     unselected: Event
     double_clicked: Event
+
+
+@dataclasses.dataclass
+class DirectoryWidgetConfig(WidgetConfig):
+    persistent_highlights: Any = dataclasses.field(default_factory=lambda: [])
+
+    # Options declared only by the frontend (DirectoryWidget in src/lib/objects/js/directory.js). None: the frontend default applies.
+    title: Any = None
+    background_color: Any = None
+    text_color: Any = None
+    triangle_color: Any = None
+    font_size: Any = None
+    highlight_color: Any = None
+    tree: Any = None
+    child_auto_collapse: Any = None
+    show_files: Any = None
+    select_folders: Any = None
+
+    _optional = WidgetConfig._optional + ('title', 'background_color', 'text_color', 'triangle_color', 'font_size', 'highlight_color', 'tree', 'child_auto_collapse', 'show_files', 'select_folders',)
 
 
 class DirectoryWidget(Widget):
@@ -44,11 +66,7 @@ class DirectoryWidget(Widget):
                  config: dict = None, **kwargs):
         super().__init__(widget_id, **kwargs)
 
-        default_config = {
-            'persistent_highlights': []
-        }
-
-        self.config = update_dict(default_config, kwargs)
+        self.config = DirectoryWidgetConfig.from_kwargs(kwargs, owner=self)
 
         self.callbacks = DirectoryWidgetCallbacks()
         self.events = DirectoryWidgetEvents()

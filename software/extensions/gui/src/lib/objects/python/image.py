@@ -13,6 +13,8 @@ from matplotlib.axes import Axes
 
 from core.utils.dict_utils import update_dict
 from extensions.gui.src.lib.objects.objects import Widget
+import dataclasses
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 # Matplotlib rendering (mathtext parser, font cache) is process-global and NOT
 # thread-safe. GUI widgets are rendered from per-listener event threads, so two
@@ -20,6 +22,20 @@ from extensions.gui.src.lib.objects.objects import Widget
 # the same trial-finished event) corrupt the shared mathtext state and raise
 # spurious parse errors. Serialize all figure rendering behind one lock.
 _RENDER_LOCK = threading.Lock()
+
+
+@dataclasses.dataclass
+class ImageWidgetConfig(WidgetConfig):
+    background_color: Any = 'transparent'
+    fit: str = 'contain'  # 'cover', 'contain', 'fill'
+    parse_local_image: bool = True
+    title: Any = None
+    clickable: bool = False
+
+    # Options declared only by the frontend (ImageWidget in src/lib/objects/js/media.js). None: the frontend default applies.
+    image: Any = None
+
+    _optional = WidgetConfig._optional + ('image',)
 
 
 class ImageWidget(Widget):
@@ -38,14 +54,7 @@ class ImageWidget(Widget):
         """
         super().__init__(widget_id)
 
-        default_config = {
-            'background_color': 'transparent',
-            'fit': 'contain',  # 'cover', 'contain', 'fill'
-            'parse_local_image': True,
-            'title': None,
-            'clickable': False,
-        }
-        self.config = {**default_config, **kwargs}
+        self.config = ImageWidgetConfig.from_kwargs(kwargs, owner=self)
         # call through setter
         self.image = image
 
@@ -142,6 +151,19 @@ def _bytes_to_data_uri(raw: bytes, mime: str = "image/png") -> str:
 
 
 # ======================================================================================================================
+@dataclasses.dataclass
+class UpdatableImageWidgetConfig(WidgetConfig):
+    background_color: Any = 'transparent'
+    fit: str = 'fill'  # 'cover', 'contain', 'fill'
+    title: Any = None
+    clickable: bool = False
+
+    # Options declared only by the frontend (UpdatableImageWidget in src/lib/objects/js/media.js). None: the frontend default applies.
+    image: Any = None
+
+    _optional = WidgetConfig._optional + ('image',)
+
+
 class UpdatableImageWidget(Widget):
     """
     A dynamic image widget. Send serialized images (data-URI) to the frontend.
@@ -161,13 +183,7 @@ class UpdatableImageWidget(Widget):
     def __init__(self, widget_id: str, **kwargs):
         super().__init__(widget_id, **kwargs)
 
-        default_config = {
-            'background_color': 'transparent',
-            'fit': 'fill',  # 'cover', 'contain', 'fill'
-            'title': None,
-            'clickable': False,
-        }
-        self.config = update_dict(default_config, kwargs)
+        self.config = UpdatableImageWidgetConfig.from_kwargs(kwargs, owner=self)
         self.image_data = None  # store current data-URI string
 
     # === HELPERS ======================================================================================================

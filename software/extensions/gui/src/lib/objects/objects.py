@@ -14,6 +14,7 @@ from core.utils.uuid_utils import generate_uuid
 from extensions.gui.src.lib.messages import AddMessage, AddMessageData, RemoveMessage, RemoveMessageData
 from extensions.gui.src.lib.utilities import check_for_spaces, split_path, check_id
 from extensions.gui.src.lib.objects import grid
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 def resolve_path(children: dict, path: str):
@@ -362,7 +363,35 @@ class Widget(GUI_Object):
 
 
 # ======================================================================================================================
+@dataclasses.dataclass
+class Widget_GroupConfig(WidgetConfig):
+    rows: int | float = 10
+    columns: int | float = 10
+    fit: bool = True
+    show_scrollbar: bool = False
+    scrollbar_handle_color: Any = '#888'
+    title: str = ''
+    title_font_size: int | float = 10
+    title_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.8])
+    title_position: str = 'center'
+    show_title: bool = False
+    background_color: Any = 'transparent'
+    border_color: Any = '#444'
+    border_width: int | float = 1
+    fill_empty: bool = True
+
+    # Options declared only by the frontend (WidgetGroup in src/lib/objects/group.js). None: the frontend default applies.
+    non_fit_aspect_ratio: Any = None
+    title_on_hover: Any = None
+    tabs: Any = None
+    gap: Any = None
+    title_bottom_border: Any = None
+
+    _optional = WidgetConfig._optional + ('non_fit_aspect_ratio', 'title_on_hover', 'tabs', 'gap', 'title_bottom_border',)
+
+
 class Widget_Group(Widget):
+    Config = Widget_GroupConfig  # subclasses with more options set their own config class here
     type: str = 'group'
     parent: Any | Widget_Group = None  # Parent can be another GUI_Object_Group or None
 
@@ -379,24 +408,8 @@ class Widget_Group(Widget):
             group_id = generate_uuid(prefix='group_')
 
         super().__init__(group_id)
-        defaults = {
-            'rows': 10,
-            'columns': 10,
-            'fit': True,
-            'show_scrollbar': False,
-            'scrollbar_handle_color': '#888',
-            'title': '',
-            'title_font_size': 10,
-            'title_color': [1, 1, 1, 0.8],
-            'title_position': 'center',
-            'show_title': False,
-            'background_color': 'transparent',
-            'border_color': '#444',
-            'border_width': 1,
-            'fill_empty': True,
-        }
         # merge in any overrides
-        self.config = {**defaults, **kwargs}
+        self.config = self.Config.from_kwargs(kwargs, owner=self)
 
         self.parent_config = {}
 
@@ -617,7 +630,15 @@ class Widget_Group(Widget):
 
 
 # ----------------------------------------------------------------------------------------------------------------------
+@dataclasses.dataclass
+class PagedWidgetGroupConfig(Widget_GroupConfig):
+    icon: Any = None  # shown in the tab bar when the bar style is 'icons'
+
+    _optional = Widget_GroupConfig._optional + ('icon',)
+
+
 class PagedWidgetGroup(Widget_Group):
+    Config = PagedWidgetGroupConfig
     position = None
     hidden = False
     type: str = 'group'
@@ -633,6 +654,21 @@ class PagedWidgetGroup(Widget_Group):
 
 
 # ----------------------------------------------------------------------------------------------------------------------
+@dataclasses.dataclass
+class GroupPageWidgetConfig(WidgetConfig):
+    show_group_bar: bool = True
+    group_bar_position: str = 'top'
+    group_bar_style: str = 'buttons'  # Can be 'buttons', 'icons' or 'dots'
+    background_color: Any = dataclasses.field(default_factory=lambda: [0, 0, 0, 0])
+    border_color: Any = '#444'
+    border_width: int | float = 1
+
+    # Options declared only by the frontend (PagedGroupsWidget in src/lib/objects/group.js). None: the frontend default applies.
+    button_style: Any = None
+
+    _optional = WidgetConfig._optional + ('button_style',)
+
+
 class GroupPageWidget(Widget):
     type: str = 'group_container'
     groups: dict[str, PagedWidgetGroup]
@@ -643,16 +679,7 @@ class GroupPageWidget(Widget):
     def __init__(self, group_id, **kwargs):
         super().__init__(group_id, **kwargs)
 
-        default_config = {
-            'show_group_bar': True,
-            'group_bar_position': 'top',
-            'group_bar_style': 'buttons',  # Can be 'buttons', 'icons' or 'dots'
-            'background_color': [0, 0, 0, 0],
-            'border_color': '#444',
-            'border_width': 1,
-        }
-
-        self.config = update_dict(default_config, kwargs)
+        self.config = GroupPageWidgetConfig.from_kwargs(kwargs, owner=self)
 
         self.groups = {}
 

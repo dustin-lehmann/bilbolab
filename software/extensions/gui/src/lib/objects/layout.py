@@ -47,7 +47,7 @@ class Node(Widget):
         if node_id is None:
             node_id = generate_uuid(prefix=f'{self.type}_')
         super().__init__(node_id)
-        self.config = self.Config.from_kwargs(kwargs, owner=f"{type(self).__name__} '{node_id}'")
+        self.config = self.Config.from_kwargs(kwargs, owner=self)
         self.children = {}
 
     # === METHODS ======================================================================================================

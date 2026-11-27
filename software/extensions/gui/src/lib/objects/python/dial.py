@@ -2,11 +2,36 @@ from typing import Any, Optional, List
 
 from core.utils.callbacks import callback_definition, CallbackContainer
 from extensions.gui.src.lib.objects.objects import Widget
+import dataclasses
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 @callback_definition
 class RotaryDialWidgetCallbacks:
     value_changed: CallbackContainer
+
+
+@dataclasses.dataclass
+class RotaryDialWidgetConfig(WidgetConfig):
+    title: Any = None
+    titlePosition: str = 'top'  # 'top' or 'left'
+    visible: bool = True
+    color: Any = '#333'
+    dialColor: Any = '#3399FF'
+    text_color: Any = '#fff'
+    ticks: Any = dataclasses.field(default_factory=lambda: [])  # List[float]
+    continuousUpdates: bool = False
+    limitToTicks: bool = False
+    dialWidth: int | float = 5  # thickness of the dial arc
+
+    # Options declared only by the frontend (RotaryDialWidget in src/lib/objects/js/sliders.js). None: the frontend default applies.
+    min: Any = None
+    max: Any = None
+    value: Any = None
+    increment: Any = None
+    maxContinuousUpdatesPerSecond: Any = None
+
+    _optional = WidgetConfig._optional + ('min', 'max', 'value', 'increment', 'maxContinuousUpdatesPerSecond',)
 
 
 class RotaryDialWidget(Widget):
@@ -29,21 +54,8 @@ class RotaryDialWidget(Widget):
             config = {}
 
         # Default configuration parameters
-        default_config = {
-            'title': None,
-            'titlePosition': 'top',  # 'top' or 'left'
-            'visible': True,
-            'color': '#333',
-            'dialColor': '#3399FF',
-            'text_color': '#fff',
-            'ticks': [],  # List[float]
-            'continuousUpdates': False,
-            'limitToTicks': False,
-            'dialWidth': 5,  # thickness of the dial arc
-        }
-
         # Merge defaults, provided config, and any extra kwargs
-        self.config = {**default_config, **config, **kwargs}
+        self.config = RotaryDialWidgetConfig.from_kwargs({**config, **kwargs}, owner=self)
 
         self.callbacks = RotaryDialWidgetCallbacks()
 

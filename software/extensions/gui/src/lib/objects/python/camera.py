@@ -18,6 +18,8 @@ from core.utils.exit import register_exit_callback
 from core.utils.network.network import getHostIP
 from core.utils.video.camera_streamer import VideoStreamer
 from extensions.gui.src.lib.objects.objects import Widget
+import dataclasses
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 # Thread-safe port allocation
@@ -143,6 +145,21 @@ def scan_cameras(max_index: int = 10) -> dict:
 
 
 # ======================================================================================================================
+@dataclasses.dataclass
+class CameraWidgetConfig(WidgetConfig):
+    fit: str = 'contain'
+    enable_enlarge: bool = True
+    enable_fullscreen: bool = True
+    lock_aspect_ratio: bool = True
+
+    # Options declared only by the frontend (CameraWidget in src/lib/objects/js/camera.js). None: the frontend default applies.
+    cameras: Any = None
+    selected: Any = None
+    stream_url: Any = None
+
+    _optional = WidgetConfig._optional + ('cameras', 'selected', 'stream_url',)
+
+
 class CameraWidget(Widget):
     """
     A widget that discovers available cameras, lets the user pick one via a
@@ -161,13 +178,7 @@ class CameraWidget(Widget):
                  **kwargs):
         super().__init__(widget_id)
 
-        default_config = {
-            'fit': 'contain',
-            'enable_enlarge': True,
-            'enable_fullscreen': True,
-            'lock_aspect_ratio': True,
-        }
-        self.config = {**default_config, **kwargs}
+        self.config = CameraWidgetConfig.from_kwargs(kwargs, owner=self)
 
         self._host = host or getHostIP(priorities=['local', 'usb'])
         self._width = width

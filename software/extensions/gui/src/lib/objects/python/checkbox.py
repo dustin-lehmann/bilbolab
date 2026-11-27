@@ -1,6 +1,9 @@
 from core.utils.callbacks import CallbackContainer, callback_definition
 from core.utils.events import Event, event_definition
 from extensions.gui.src.lib.objects.objects import Widget
+import dataclasses
+from typing import Any
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 @callback_definition
@@ -13,32 +16,32 @@ class CheckboxWidgetEvents:
     changed: Event
 
 
+@dataclasses.dataclass
+class CheckboxWidgetConfig(WidgetConfig):
+    color: Any = dataclasses.field(default_factory=lambda: [0, 0, 0, 0])
+    text_color: Any = dataclasses.field(default_factory=lambda: [0.8, 0.8, 0.8, 1])
+    title: str = 'Checkbox:'
+    title_position: str = 'left'  # 'top' or 'left'
+    tooltip: Any = None
+    checkbox_border_color: Any = '#999'
+    checkbox_background_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.1])
+    checkbox_check_color: Any = dataclasses.field(default_factory=lambda: [0, 1, 0, 1])
+    checkbox_size: str = '16pt'
+    margin_right: str = '10px'
+
+
 class CheckboxWidget(Widget):
     type = 'checkbox'
     callbacks: CheckboxWidgetCallbacks
     value: bool
 
-    config: dict
+    config: CheckboxWidgetConfig
 
     # === INIT =========================================================================================================
     def __init__(self, widget_id: str, value: bool, config: dict = None, **kwargs):
         super().__init__(widget_id, **kwargs)
 
-        default_config = {
-            'color': [0, 0, 0, 0],
-            'text_color': [0.8, 0.8, 0.8, 1],
-            'title': 'Checkbox:',
-            'title_position': 'left',  # 'top' or 'left'
-            'tooltip': None,
-
-            'checkbox_border_color': '#999',
-            'checkbox_background_color': [1, 1, 1, 0.1],
-            'checkbox_check_color': [0, 1, 0, 1],
-            'checkbox_size': '16pt',
-            'margin_right': '10px',
-        }
-
-        self.config = {**default_config, **self.config, **(config or {}), **kwargs}
+        self.config = CheckboxWidgetConfig.from_kwargs({**(config or {}), **kwargs}, owner=self, base=self.config, base_wins=True)
         self.callbacks = CheckboxWidgetCallbacks()
         self.events = CheckboxWidgetEvents()
 

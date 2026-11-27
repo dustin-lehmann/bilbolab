@@ -289,7 +289,7 @@ def main():
     for i, (aname, acolor) in enumerate(zip(action_names, action_colors)):
         abtn = Button(
             widget_id=f'action_{aname.lower()}', text=aname, color=acolor,
-            config={'fontSize': 10})
+            font_size=10)
         actions_group.addWidget(abtn, row=1 + (i // 3) * 2, column=1 + (i % 3) * 4,
                                 width=4, height=2)
         abtn.callbacks.click.register(

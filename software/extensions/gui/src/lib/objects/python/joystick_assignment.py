@@ -4,6 +4,8 @@ from core.utils.callbacks import callback_definition, CallbackContainer, Callbac
 from core.utils.dict_utils import update_dict
 from core.utils.logging_utils import Logger
 from extensions.gui.src.lib.objects.objects import Widget, Widget_Callbacks
+import dataclasses
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 # === JOYSTICK ASSIGNMENT WIDGET =======================================================================================
@@ -15,6 +17,41 @@ class JoystickAssignmentWidgetCallbacks(Widget_Callbacks):
     robot_double_click: CallbackContainer     # Called when robot box is double-clicked (robot_id)
     clear_all: CallbackContainer              # Called when clear all button is clicked
     auto_assign: CallbackContainer            # Called when auto button is clicked
+
+
+@dataclasses.dataclass
+class JoystickAssignmentWidgetConfig(WidgetConfig):
+    joysticks: Any = dataclasses.field(default_factory=lambda: [])  # List: [{'id': 'joy1', 'name': 'Joystick 1', 'color': [r,g,b,a]}, ...]
+    robots: Any = dataclasses.field(default_factory=lambda: [])  # List: [{'id': 'bilbo1', 'name': 'BILBO 1', 'color': [r,g,b,a]}, ...]
+    connections: Any = dataclasses.field(default_factory=lambda: {})  # Dict mapping joystick_id to robot_id: {'joy1': 'bilbo1', ...}
+    background_color: Any = dataclasses.field(default_factory=lambda: [0.15, 0.15, 0.18, 1])
+    box_color: Any = dataclasses.field(default_factory=lambda: [0.25, 0.25, 0.28, 1])
+    box_hover_color: Any = dataclasses.field(default_factory=lambda: [0.35, 0.35, 0.38, 1])
+    line_color: Any = dataclasses.field(default_factory=lambda: [0.3, 0.7, 1.0, 1])
+    line_width: int | float = 3
+    handle_color: Any = dataclasses.field(default_factory=lambda: [0.5, 0.5, 0.55, 1])
+    handle_hover_color: Any = dataclasses.field(default_factory=lambda: [0.3, 0.7, 1.0, 1])
+    handle_size: int | float = 18
+    text_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.9])
+    id_font_size: int | float = 10
+    box_min_width: int | float = 80
+    box_max_width: int | float = 80
+    box_min_height: int | float = 80
+    box_max_height: int | float = 80
+    box_gap: int | float = 8
+    column_gap: int | float = 80
+    box_border_radius: int | float = 8
+    button_color: Any = dataclasses.field(default_factory=lambda: [0.3, 0.3, 0.35, 1])
+    button_hover_color: Any = dataclasses.field(default_factory=lambda: [0.4, 0.4, 0.45, 1])
+    button_text_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.9])
+    button_font_size: int | float = 11
+    button_height: int | float = 32
+    button_gap: int | float = 10
+    joystick_image: str = '/src/lib/assets/gamepad.png'
+    robot_image: str = '/src/lib/assets/bilbo_icon.png'
+    image_opacity: float = 0.7
+    image_min_size: int | float = 18
+    image_max_size: int | float = 40
 
 
 class JoystickAssignmentWidget(Widget):
@@ -42,50 +79,10 @@ class JoystickAssignmentWidget(Widget):
     def __init__(self, widget_id: str | None = None, **kwargs):
         super().__init__(widget_id)
 
-        default_config = {
-            # Data
-            # Joysticks/robots can include 'color' field for subtle background tint: [r, g, b, a] (0-1 range)
-            'joysticks': [],  # List: [{'id': 'joy1', 'name': 'Joystick 1', 'color': [r,g,b,a]}, ...]
-            'robots': [],     # List: [{'id': 'bilbo1', 'name': 'BILBO 1', 'color': [r,g,b,a]}, ...]
-            'connections': {},  # Dict mapping joystick_id to robot_id: {'joy1': 'bilbo1', ...}
-
-            # Styling
-            'background_color': [0.15, 0.15, 0.18, 1],
-            'box_color': [0.25, 0.25, 0.28, 1],
-            'box_hover_color': [0.35, 0.35, 0.38, 1],
-            'line_color': [0.3, 0.7, 1.0, 1],
-            'line_width': 3,
-            'handle_color': [0.5, 0.5, 0.55, 1],
-            'handle_hover_color': [0.3, 0.7, 1.0, 1],
-            'handle_size': 18,
-            'text_color': [1, 1, 1, 0.9],
-            'id_font_size': 10,
-            'box_min_width': 80,
-            'box_max_width': 80,
-            'box_min_height': 80,
-            'box_max_height': 80,
-            'box_gap': 8,
-            'column_gap': 80,
-            'box_border_radius': 8,
-            'button_color': [0.3, 0.3, 0.35, 1],
-            'button_hover_color': [0.4, 0.4, 0.45, 1],
-            'button_text_color': [1, 1, 1, 0.9],
-            'button_font_size': 11,
-            'button_height': 32,
-            'button_gap': 10,
-
-            # Images (relative paths from assets folder)
-            'joystick_image': '/src/lib/assets/gamepad.png',
-            'robot_image': '/src/lib/assets/bilbo_icon.png',
-            'image_opacity': 0.7,
-            'image_min_size': 18,
-            'image_max_size': 40,
-        }
-
         self.logger = Logger(f"JoystickAssignmentWidget {self.id}", 'DEBUG')
         self.callbacks = JoystickAssignmentWidgetCallbacks()
 
-        self.config = update_dict(self.config, default_config, kwargs, allow_add=True)
+        self.config = JoystickAssignmentWidgetConfig.from_kwargs(kwargs, owner=self, base=self.config)
 
         # Internal state
         self._joysticks: list[dict] = list(self.config.get('joysticks', []))

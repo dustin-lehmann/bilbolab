@@ -2,6 +2,8 @@ from typing import Any, Optional, Literal
 
 from core.utils.callbacks import callback_definition, CallbackContainer
 from extensions.gui.src.lib.objects.objects import Widget
+import dataclasses
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 # ======================================================================================================================
@@ -9,6 +11,28 @@ from extensions.gui.src.lib.objects.objects import Widget
 class JoystickWidgetCallbacks:
     position_changed: CallbackContainer
     long_click: CallbackContainer
+
+
+@dataclasses.dataclass
+class JoystickWidgetConfig(WidgetConfig):
+    title: Any = None
+    color: Any = dataclasses.field(default_factory=lambda: [0.2, 0.2, 0.2])
+    knob_color: Any = dataclasses.field(default_factory=lambda: [0.6, 0.6, 0.6])
+    base_color: Any = dataclasses.field(default_factory=lambda: [0.35, 0.35, 0.35])
+    text_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1])
+    continuous_updates: bool = True
+    max_updates_per_second: int | float = 20
+    show_values: bool = False
+    deadzone: int | float = 0
+
+    # Options declared only by the frontend (JoystickWidget in src/lib/objects/js/joystick.js). None: the frontend default applies.
+    visible: Any = None
+    x: Any = None
+    y: Any = None
+    fixed_axis: Any = None
+    return_to_center: Any = None
+
+    _optional = WidgetConfig._optional + ('visible', 'x', 'y', 'fixed_axis', 'return_to_center',)
 
 
 class JoystickWidget(Widget):
@@ -39,19 +63,7 @@ class JoystickWidget(Widget):
         if config is None:
             config = {}
 
-        default_config = {
-            'title': None,
-            'color': [0.2, 0.2, 0.2],
-            'knob_color': [0.6, 0.6, 0.6],
-            'base_color': [0.35, 0.35, 0.35],
-            'text_color': [1, 1, 1],
-            'continuous_updates': True,
-            'max_updates_per_second': 20,
-            'show_values': False,
-            'deadzone': 0,
-        }
-
-        self.config = {**default_config, **config, **kwargs}
+        self.config = JoystickWidgetConfig.from_kwargs({**config, **kwargs}, owner=self)
         self.callbacks = JoystickWidgetCallbacks()
 
         if self.config['title'] is None:

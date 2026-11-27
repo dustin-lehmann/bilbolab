@@ -3,6 +3,30 @@
 from typing import Any
 
 from extensions.gui.src.lib.objects.objects import Widget
+import dataclasses
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
+
+
+@dataclasses.dataclass
+class VideoWidgetConfig(WidgetConfig):
+    title: Any = None
+    title_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1])
+    title_font_size: int | float = 12
+    fit: str = 'contain'
+    enable_enlarge: bool = True
+    enlarge_size: float = 0.75
+    enlarge_opacity: float = 0.85
+    enable_fullscreen: bool = True
+    clickable: bool = False
+
+    # Options declared only by the frontend (VideoWidget in src/lib/objects/js/media.js). None: the frontend default applies.
+    video_path: Any = None
+    stream_type: Any = None
+    overlay_bg_opacity: Any = None
+    enable_refresh: Any = None
+    enable_settings: Any = None
+
+    _optional = WidgetConfig._optional + ('video_path', 'stream_type', 'overlay_bg_opacity', 'enable_refresh', 'enable_settings',)
 
 
 class VideoWidget(Widget):
@@ -27,20 +51,8 @@ class VideoWidget(Widget):
     def __init__(self, widget_id: str, path: str, stream_type: str = 'mjpeg', **kwargs):
         super().__init__(widget_id)
 
-        default_config = {
-            'title': None,
-            'title_color': [1, 1, 1],
-            'title_font_size': 12,
-            'fit': 'contain',
-            'enable_enlarge': True,
-            'enlarge_size': 0.75,
-            'enlarge_opacity': 0.85,
-            'enable_fullscreen': True,
-            'clickable': False,
-        }
-
         # merge user overrides
-        self.config = {**default_config, **kwargs}
+        self.config = VideoWidgetConfig.from_kwargs(kwargs, owner=self)
 
         assert self.config['fit'] in ['contain', 'cover', 'fill']
 

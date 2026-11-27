@@ -10,6 +10,7 @@ from core.utils.websockets import WebsocketServerClient
 from extensions.gui.src.lib.objects.objects import Widget_Group
 from extensions.gui.src.lib.objects.python.buttons import Button
 from extensions.gui.src.lib.utilities import split_path
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 # ======================================================================================================================
@@ -46,9 +47,25 @@ class Popup_Events:
 
 
 # ======================================================================================================================
+@dataclasses.dataclass
+class PopupConfig(WidgetConfig):
+    background_color: Any = 'transparent'
+    text_color: Any = 'white'
+    resizable: bool = True
+    size: Any = dataclasses.field(default_factory=lambda: [400, 300])
+    grid: Any = dataclasses.field(default_factory=lambda: [5, 5])
+    grid_fit: str = 'fit'  # 'fit', 'horizontal', 'vertical'
+    title: str = ''
+    type: str = 'window'  # 'window', 'dialog'
+    closeable: bool = True  # Whether the popup can be closed
+    minimizable: bool = True  # Whether the popup can be minimized to the dock (dialog only)
+    disable_gui: bool = True  # Tint background dark and make it unresponsive (dialog only)
+    opacity: float = 1.0  # Global opacity of the popup (0.0 – 1.0)
+
+
 class Popup:
     id: str
-    config: dict
+    config: PopupConfig
     group: Widget_Group
 
     instances: list[PopupInstance]
@@ -65,22 +82,7 @@ class Popup:
 
         self.id = popup_id or 'popup_' + str(id(self))
 
-        default_config = {
-            'background_color': 'transparent',
-            'text_color': 'white',
-            'resizable': True,
-            'size': [400, 300],
-            'grid': [5, 5],
-            'grid_fit': 'fit',  # 'fit', 'horizontal', 'vertical'
-            'title': '',
-            'type': 'window',  # 'window', 'dialog'
-            'closeable': True,  # Whether the popup can be closed
-            'minimizable': True,  # Whether the popup can be minimized to the dock (dialog only)
-            'disable_gui': True,  # Tint background dark and make it unresponsive (dialog only)
-            'opacity': 1.0,  # Global opacity of the popup (0.0 – 1.0)
-        }
-
-        self.config = {**default_config, **kwargs}
+        self.config = PopupConfig.from_kwargs(kwargs, owner=self)
 
         self.parent = None
 

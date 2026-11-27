@@ -4,6 +4,30 @@ from typing import Any
 
 from core.utils.dict_utils import update_dict
 from extensions.gui.src.lib.objects.objects import Widget
+import dataclasses
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
+
+
+@dataclasses.dataclass
+class DigitalNumberWidgetConfig(WidgetConfig):
+    title: Any = None
+    title_position: str = 'left'  # 'left' or 'top'
+    show_unused_digits: bool = True
+    unit: str = ''  # shown small behind the value, e.g. 'deg' or 'm/s'
+    color: Any = dataclasses.field(default_factory=lambda: [0.5, 0.5, 0.5, 0.0])
+    text_color: Any = dataclasses.field(default_factory=lambda: [1.0, 1.0, 1.0])
+    value_color: Any = dataclasses.field(default_factory=lambda: [1.0, 1.0, 1.0])
+    color_ranges: Any = dataclasses.field(default_factory=lambda: [])
+
+    # Options declared only by the frontend (DigitalNumberWidget in src/lib/objects/js/text.js). None: the frontend default applies.
+    visible: Any = None
+    min_value: Any = None
+    max_value: Any = None
+    value: Any = None
+    increment: Any = None
+    title_is_latex: Any = None
+
+    _optional = WidgetConfig._optional + ('visible', 'min_value', 'max_value', 'value', 'increment', 'title_is_latex',)
 
 
 class DigitalNumberWidget(Widget):
@@ -21,18 +45,7 @@ class DigitalNumberWidget(Widget):
 
         # Default configuration
 
-        default_config = {
-            'title': None,
-            'title_position': 'left',  # 'left' or 'top'
-            'show_unused_digits': True,
-            'unit': '',  # shown small behind the value, e.g. 'deg' or 'm/s'
-            'color': [0.5, 0.5, 0.5, 0.0],
-            'text_color': [1.0, 1.0, 1.0],
-            'value_color': [1.0, 1.0, 1.0],
-            'color_ranges': [],
-        }
-
-        self.config = {**default_config, **kwargs}
+        self.config = DigitalNumberWidgetConfig.from_kwargs(kwargs, owner=self)
 
         self.warn_on_out_of_bounds = warn_on_out_of_bounds
 
@@ -80,6 +93,18 @@ class DigitalNumberWidget(Widget):
         pass
 
 
+@dataclasses.dataclass
+class DigitalClockWidgetConfig(WidgetConfig):
+    visible: bool = True
+    color: Any = dataclasses.field(default_factory=lambda: [0, 0, 0, 0])
+    text_color: Any = dataclasses.field(default_factory=lambda: [1.0, 1.0, 1.0, 0.8])
+    display_format: str = "HH:mm:ss.SS"
+    running: bool = False
+    increment: float = 0.1  # discrete step size in seconds
+    allow_negative: bool = False
+    value: Any = None
+
+
 class DigitalClockWidget(Widget):
     type: str = "digital_clock"
 
@@ -91,22 +116,7 @@ class DigitalClockWidget(Widget):
     def __init__(self, widget_id: str = None, **kwargs):
         super().__init__(widget_id)
 
-        default_config = {
-            "visible": True,
-            "color": [0, 0, 0, 0],
-            "text_color": [1.0, 1.0, 1.0, 0.8],
-            "display_format": "HH:mm:ss.SS",
-
-            # relative timer state
-            "running": False,
-            "increment": 0.1,  # discrete step size in seconds
-            "allow_negative": False,
-
-            # default placeholder
-            "value": None,
-        }
-
-        self.config = update_dict(default_config, kwargs)
+        self.config = DigitalClockWidgetConfig.from_kwargs(kwargs, owner=self)
 
         self._running = bool(self.config.get("running", False))
         cfg_value = self.config.get("value", None)

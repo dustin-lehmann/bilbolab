@@ -3,6 +3,27 @@ from typing import Any
 
 from core.utils.dict_utils import ObservableDict, update_dict
 from extensions.gui.src.lib.objects.objects import Widget
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
+
+
+@dataclasses.dataclass
+class TextWidgetConfig(WidgetConfig):
+    color: Any = 'transparent'
+    text_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1])
+    title: Any = None
+    font_size: int | float = 12
+    font_family: str = 'inherit'
+    vertical_alignment: str = 'center'  # 'center', 'top, 'bottom'
+    horizontal_alignment: str = 'center'  # 'left', 'right', 'center'
+    font_weight: str = 'normal'
+    font_style: str = 'normal'
+
+    # Options declared only by the frontend (TextWidget in src/lib/objects/js/text.js). None: the frontend default applies.
+    visible: Any = None
+    title_horizontal_alignment: Any = None
+    text: Any = None
+
+    _optional = WidgetConfig._optional + ('visible', 'title_horizontal_alignment', 'text',)
 
 
 class TextWidget(Widget):
@@ -11,21 +32,9 @@ class TextWidget(Widget):
     def __init__(self, widget_id: str = None, text: str = "", **kwargs):
         super().__init__(widget_id)
 
-        default_config = {
-            'color': 'transparent',
-            'text_color': [1, 1, 1],
-            'title': None,
-            'font_size': 12,
-            'font_family': 'inherit',
-            'vertical_alignment': 'center',  # 'center', 'top, 'bottom'
-            'horizontal_alignment': 'center',  # 'left', 'right', 'center'
-            'font_weight': 'normal',
-            'font_style': 'normal',
-        }
-
         self.text = text
 
-        self.config = {**default_config, **kwargs}
+        self.config = TextWidgetConfig.from_kwargs(kwargs, owner=self)
 
     @property
     def text(self):
@@ -60,6 +69,19 @@ class StatusWidgetElement:
     status_color: list = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.8])
 
 
+@dataclasses.dataclass
+class StatusWidgetConfig(WidgetConfig):
+    color: Any = 'transparent'
+    text_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1])
+    title: Any = None
+    font_size: int | float = 10
+
+    # Options declared only by the frontend (StatusWidget in src/lib/objects/js/text.js). None: the frontend default applies.
+    elements: Any = None
+
+    _optional = WidgetConfig._optional + ('elements',)
+
+
 class StatusWidget(Widget):
     type = 'status'
     elements: dict[str, StatusWidgetElement]
@@ -68,14 +90,7 @@ class StatusWidget(Widget):
     def __init__(self, widget_id, elements: dict, **kwargs):
         super().__init__(widget_id)
 
-        default_config = {
-            'color': 'transparent',
-            'text_color': [1, 1, 1],
-            'title': None,
-            'font_size': 10,
-        }
-
-        self.config = {**default_config, **kwargs}
+        self.config = StatusWidgetConfig.from_kwargs(kwargs, owner=self)
 
         if elements is None:
             elements = {}
@@ -114,6 +129,19 @@ class StatusWidget(Widget):
 
 
 # ======================================================================================================================
+@dataclasses.dataclass
+class LineScrollWidgetConfig(WidgetConfig):
+    background_color: Any = dataclasses.field(default_factory=lambda: [0, 0, 0, 0])
+    font_size: int | float = 7
+    text_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.8])
+    include_time_stamp: bool = True
+
+    # Options declared only by the frontend (LineScrollTextWidget in src/lib/objects/js/text.js). None: the frontend default applies.
+    auto_scroll_threshold: Any = None
+
+    _optional = WidgetConfig._optional + ('auto_scroll_threshold',)
+
+
 class LineScrollWidget(Widget):
     type = 'line_scroll_widget'
 
@@ -123,14 +151,8 @@ class LineScrollWidget(Widget):
     def __init__(self, widget_id: str, **kwargs):
         super().__init__(widget_id, **kwargs)
 
-        default_config = {
-            'background_color': [0, 0, 0, 0],
-            'font_size': 7,
-            'text_color': [1, 1, 1, 0.8],
-            'include_time_stamp': True,
-        }
         self.lines = []
-        self.config = update_dict(default_config, self.config, kwargs)
+        self.config = LineScrollWidgetConfig.from_kwargs(kwargs, owner=self, base=self.config, base_wins=True)
 
     # === METHODS ======================================================================================================
     def addLine(self, text, color=None):
