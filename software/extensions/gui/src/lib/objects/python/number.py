@@ -25,6 +25,7 @@ class DigitalNumberWidget(Widget):
             'title': None,
             'title_position': 'left',  # 'left' or 'top'
             'show_unused_digits': True,
+            'unit': '',  # shown small behind the value, e.g. 'deg' or 'm/s'
             'color': [0.5, 0.5, 0.5, 0.0],
             'text_color': [1.0, 1.0, 1.0],
             'value_color': [1.0, 1.0, 1.0],

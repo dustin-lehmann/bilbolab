@@ -248,7 +248,7 @@ def main():
         background_color=[0.15, 0.15, 0.25])
     stack.addContainer(fixed_container)
 
-    fixed_group = Widget_Group(group_id='fixed_grp', rows=5, columns=14, fit=False)
+    fixed_group = Widget_Group(group_id='fixed_grp', rows=3, columns=14, fit=False)
     fixed_container.addObject(fixed_group)
 
     fixed_label = TextWidget(
@@ -264,13 +264,13 @@ def main():
     ]):
         indicator = CircleIndicator(
             widget_id=f'fixed_ind_{i}', color=color, size=50)
-        fixed_group.addWidget(indicator, row=3, column=1 + i * 3, width=1, height=1)
+        fixed_group.addWidget(indicator, row=2, column=1 + i * 3, width=1, height=1)
 
         ind_label = TextWidget(
             widget_id=f'fixed_ind_label_{i}', text=name,
             font_size=9, horizontal_alignment='center', vertical_alignment='center',
             text_color=[0.7, 0.7, 0.7])
-        fixed_group.addWidget(ind_label, row=4, column=1 + i * 3, width=2, height=1)
+        fixed_group.addWidget(ind_label, row=3, column=1 + i * 3, width=2, height=1)
 
     # Collapsible container 2 (starts collapsed) — action buttons
     collapse2 = GUI_CollapsibleContainer(

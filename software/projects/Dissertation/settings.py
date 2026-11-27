@@ -1,1 +1,0 @@
-TESTBED_SIM_RESULTS_PATH = "/Users/lehmann/Seafile/work/publishing/publications/dissertation/document/content/testbed/figures/results-simulation"

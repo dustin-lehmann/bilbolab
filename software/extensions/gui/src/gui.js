@@ -1449,6 +1449,7 @@ export class GUI {
 
         if (this._showMessageRate) {
             this.msgRateDisplay.textContent = rate.toFixed(1) + ' M/s';
+            this.msgRateDisplay.dataset.rate = rate.toFixed(0);
         }
 
         // Warning indicator when rate exceeds threshold (works whether text is shown or not)

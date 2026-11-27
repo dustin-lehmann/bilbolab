@@ -12,6 +12,31 @@
     <link rel="stylesheet" href="./src/lib/map/map.css"/>
     <link rel="stylesheet" href="./src/lib/styles/context_menu.css"/>
     <link rel="stylesheet" href="./src/lib/plot/lineplot/lineplot.css"/>
+    <!-- Theme layer. Loaded last; only active while <html data-theme="modern">. See docs/legacy-look/README.md -->
+    <link rel="stylesheet" href="./src/lib/styles/theme-modern.css"/>
+    <script>
+        // Theme: "modern" (default) or "legacy" (the original hand-written look).
+        // Switch with ?theme=legacy / ?theme=modern; the choice is remembered in this browser.
+        // Alt+G shows or hides the empty grid cells in the modern theme.
+        (function () {
+            const THEMES = ['modern', 'legacy'];
+            let theme = 'modern';
+            try {
+                const requested = new URLSearchParams(window.location.search).get('theme');
+                if (THEMES.includes(requested)) window.localStorage.setItem('bilbolab_gui_theme', requested);
+                const stored = window.localStorage.getItem('bilbolab_gui_theme');
+                if (THEMES.includes(stored)) theme = stored;
+            } catch (e) { /* storage unavailable: keep the default */ }
+            document.documentElement.dataset.theme = theme;
+
+            window.addEventListener('keydown', (event) => {
+                if (event.altKey && event.code === 'KeyG') {
+                    event.preventDefault();
+                    document.documentElement.classList.toggle('show-grid');
+                }
+            });
+        })();
+    </script>
 </head>
 <body>
 <!-- just the one container -->

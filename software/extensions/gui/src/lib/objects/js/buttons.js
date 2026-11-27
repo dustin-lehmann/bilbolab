@@ -416,6 +416,7 @@ export class MultiStateButtonWidget extends Widget {
         if (!this.configuration.visible) this.element.style.display = 'none';
         this.element.style.color = getColor(this.configuration.text_color);
         this.element.style.backgroundColor = getColor(this._getCurrentColor());
+        this.element.style.setProperty('--w-color', getColor(this._getCurrentColor()));  // for themes
 
         // Mark all indicators as inactive
         this.indicators.querySelectorAll('.msbIndicator').forEach(indicator => {

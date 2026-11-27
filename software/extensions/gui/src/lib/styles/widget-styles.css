@@ -969,6 +969,15 @@
     opacity: 0.2;
 }
 
+.digitalNumber .unit {
+    font-size: 0.35em;
+    opacity: 0.7;
+    margin-left: 0.3em;
+    align-self: flex-end;
+    padding-bottom: 0.5em;
+    white-space: nowrap;
+}
+
 
 /* === DIGITAL CLOCK WIDGET ========================================================================================= */
 

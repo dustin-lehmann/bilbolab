@@ -24,10 +24,12 @@ class PageButton extends ButtonWidget {
 
     select() {
         this.updateConfig({text_color: [0.8, 0.8, 0.8], color: [0.2, 0.2, 0.2], border_width: 2});
+        this.element.classList.add('is-selected');
     }
 
     deselect() {
         this.updateConfig({text_color: [0.3, 0.3, 0.3], color: [0.15, 0.15, 0.15], border_width: 1});
+        this.element.classList.remove('is-selected');
     }
 
     onFavoritesClick() {

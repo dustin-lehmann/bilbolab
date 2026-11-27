@@ -855,6 +855,12 @@ export class Widget extends GUI_Object {
         }
         this.element.style.setProperty('--border-width', this.configuration.border_width + 'px');
 
+        // Expose the widget color to CSS, so themes can derive tints from it (see theme-modern.css)
+        const widget_color = this.configuration.color;
+        if (typeof widget_color === 'string' || (Array.isArray(widget_color) && typeof widget_color[0] === 'number')) {
+            this.element.style.setProperty('--w-color', getColor(widget_color));
+        }
+
         this.enable({enable: !this.configuration.disabled});
         this.dim(this.configuration.dim);
     }

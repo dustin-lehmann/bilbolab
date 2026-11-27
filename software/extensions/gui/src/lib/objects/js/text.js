@@ -620,6 +620,10 @@ export class DigitalNumberWidget extends Widget {
         this.value.classList.add('value');
         this.value_container.appendChild(this.value);
 
+        this.unit = document.createElement('div');
+        this.unit.classList.add('unit');
+        this.value_container.appendChild(this.unit);
+
         return el;
     }
 
@@ -631,6 +635,10 @@ export class DigitalNumberWidget extends Widget {
         element.style.backgroundColor = getColor(c.color);
         element.dataset.titlePosition = c.title_position;
         if (this.title) this.title.textContent = c.title;
+        if (this.unit) {
+            this.unit.textContent = c.unit || '';
+            this.unit.style.display = c.unit ? '' : 'none';
+        }
     }
 
     getElement() {
@@ -689,6 +697,9 @@ export class DigitalNumberWidget extends Widget {
 
         if (this.value) {
             this.value.style.width = `${maxLen}ch`;
+            // characters the value area has to hold (digits + unit), used by themes to cap the font size
+            const unitLen = c.unit ? 0.5 * String(c.unit).length + 0.6 : 0;
+            this.element.style.setProperty('--dn-chars', (maxLen + unitLen).toFixed(1));
 
             // Dynamic color selection: range color → value_color → text_color
             const fallback = c.value_color || c.text_color;
