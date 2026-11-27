@@ -297,6 +297,22 @@ def main():
 
     containers_page.addWidget(wrapper, row=1, column=1, width=18, height=18)
 
+    # --- The same kind of layout without the wrapper: containers and stacks can be placed on a grid directly ----
+    short_stack = GUI_Container_Stack('short_stack')
+    short_collapse = GUI_CollapsibleContainer(
+        id='short_collapse', title='Placed directly', height_mode='fixed', height=110)
+    short_stack.addContainer(short_collapse)
+
+    short_group = Widget_Group(group_id='short_grp', rows=2, columns=14, fit=False)
+    short_collapse.addObject(short_group)
+
+    short_btn = Button(widget_id='short_btn', text='Routed', color=[0.2, 0.35, 0.55])
+    short_group.addWidget(short_btn, row=1, column=1, width=4, height=2)
+    short_btn.callbacks.click.register(
+        lambda *a, **kw: print('[layout] Button in directly placed stack clicked'))
+
+    containers_page.addWidget(short_stack, row=1, column=20, width=14, height=8)
+
     # --- Start ---------------------------------------------------------------
     app.start()
 

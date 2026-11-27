@@ -27,7 +27,8 @@ from extensions.gui.src.lib.cli_terminal.cli_terminal import CLI_Terminal
 from extensions.gui.src.lib.messages import RemoveMessage, RemoveMessageData, AddMessage, AddMessageData, \
     HandshakeMessage, RequestMessage, RequestMessageData, ResponseMessage
 from extensions.gui.src.lib.objects.objects import Widget_Group, Widget, UpdateMessage, \
-    FunctionMessage, ObjectMessage
+    FunctionMessage, ObjectMessage, as_widget
+from extensions.gui.src.lib.objects import grid
 from extensions.gui.src.lib.objects.python.callout import CalloutHandler
 from extensions.gui.src.lib.objects.python.indicators import BatteryIndicatorWidget, NetworkIndicator, \
     JoystickIndicator, ConnectionIndicator
@@ -423,8 +424,6 @@ class Page:
 
         # Grid dimensions
         self._rows, self._cols = self.config['grid_size']
-        # Occupancy grid: False = free, True = occupied
-        self._occupied = [[False for _ in range(self._cols)] for _ in range(self._rows)]
 
         self.objects = {}
         self.category = None
@@ -440,8 +439,6 @@ class Page:
     def clear(self):
         for obj in list(self.objects.values()):
             self.removeWidget(obj)
-
-        self._occupied = [[False for _ in range(self._cols)] for _ in range(self._rows)]
     # ------------------------------------------------------------------------------------------------------------------
     def getObjectByPath(self, path: str):
         """
@@ -495,7 +492,9 @@ class Page:
         Adds an object to the page at a given grid position.
         If the row or column is None, we automatically find the first available
         position for the object's size.
+        Containers and stacks are wrapped automatically (see as_widget).
         """
+        widget = as_widget(widget)
 
         if widget.id in self.objects:
             raise ValueError(f"Object with id {widget.id} already exists on page {self.id}")
@@ -567,65 +566,26 @@ class Page:
         return None
 
     # ------------------------------------------------------------------------------------------------------------------
+    def _placements(self):
+        return [widget.parent_config for widget in self.objects.values()]
+
+    # ------------------------------------------------------------------------------------------------------------------
     def _checkSpace(self, row, column, width, height):
-        # Validate bounds
-        if row < 1 or column < 1 or row + height - 1 > self._rows or column + width - 1 > self._cols:
-            raise ValueError("Object does not fit within grid bounds")
-        # Check occupancy
-        for r in range(row - 1, row - 1 + height):
-            for c in range(column - 1, column - 1 + width):
-                if self._occupied[r][c]:
-                    raise ValueError("Grid cells already occupied")
+        grid.check_space(self._rows, self._cols, self._placements(), row, column, width, height, name='grid')
 
     # ------------------------------------------------------------------------------------------------------------------
     def _markSpace(self, row, column, width, height):
-        # Mark the grid cells as occupied
-        for r in range(row - 1, row - 1 + height):
-            for c in range(column - 1, column - 1 + width):
-                self._occupied[r][c] = True
+        # Occupancy is derived from the placed widgets (see grid.py), nothing to record.
+        pass
 
     # ------------------------------------------------------------------------------------------------------------------
     def _unmarkSpace(self, row, column, width, height):
-        # Free the grid cells (note: row/column are 1-based)
-        for r in range(row - 1, row - 1 + height):
-            for c in range(column - 1, column - 1 + width):
-                self._occupied[r][c] = False
+        pass
 
     # ------------------------------------------------------------------------------------------------------------------
     def _placeObject(self, row, column, width, height):
-        """
-        Finds the first available position for an object of given size.
-        If one coordinate is fixed, searches along the other.
-        """
-
-        # Helper to test a candidate position
-        def fits(r, c):
-            if r < 1 or c < 1 or r + height - 1 > self._rows or c + width - 1 > self._cols:
-                return False
-            for rr in range(r - 1, r - 1 + height):
-                for cc in range(c - 1, c - 1 + width):
-                    if self._occupied[rr][cc]:
-                        return False
-            return True
-
-        # Neither fixed: scan rows then cols
-        if row is None and column is None:
-            for r in range(1, self._rows - height + 2):
-                for c in range(1, self._cols - width + 2):
-                    if fits(r, c):
-                        return r, c
-        # Row fixed: scan columns
-        elif row is not None and column is None:
-            for c in range(1, self._cols - width + 2):
-                if fits(row, c):
-                    return row, c
-        # Column fixed: scan rows
-        elif column is not None and row is None:
-            for r in range(1, self._rows - height + 2):
-                if fits(r, column):
-                    return r, column
-
-        raise ValueError("No available space to place object")
+        """Find the first free position for an object of the given size (see grid.find_space)."""
+        return grid.find_space(self._rows, self._cols, self._placements(), row, column, width, height)
 
     # ------------------------------------------------------------------------------------------------------------------
     def getConfiguration(self) -> PageConfiguration:

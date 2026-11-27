@@ -13,6 +13,43 @@ from core.utils.logging_utils import Logger
 from core.utils.uuid_utils import generate_uuid
 from extensions.gui.src.lib.messages import AddMessage, AddMessageData, RemoveMessage, RemoveMessageData
 from extensions.gui.src.lib.utilities import check_for_spaces, split_path, check_id
+from extensions.gui.src.lib.objects import grid
+
+
+def resolve_path(children: dict, path: str):
+    """
+    Look up "child/grandchild/..." below a set of children (keyed by their id).
+    Every object that has children resolves paths through this one function.
+    """
+    first, remainder = split_path(path)
+    if not first or first not in children:
+        return None
+    child = children[first]
+    if not remainder:
+        return child
+    resolver = getattr(child, 'getObjectByPath', None)
+    return resolver(remainder) if resolver is not None else None
+
+
+def as_widget(obj):
+    """
+    Make any layout object placeable on a grid.
+
+    Widgets and groups are returned unchanged. Containers and stacks are not widgets themselves; they are wrapped
+    in a ContainerWrapper, so `page.addWidget(stack, ...)` works without building the wrapper by hand.
+    """
+    if isinstance(obj, GUI_Container_Stack):
+        wrapper = ContainerWrapper(f"{obj.id}_wrapper", height_mode='auto')
+        wrapper.container.addObject(obj)
+        return wrapper
+    if isinstance(obj, GUI_Container):
+        wrapper = ContainerWrapper(f"{obj.id}_wrapper")
+        wrapper.container.addObject(obj)
+        return wrapper
+    return obj
+
+
+_logger = Logger('GUI objects', 'DEBUG')
 
 
 @dataclasses.dataclass
@@ -74,6 +111,16 @@ class GUI_Object(abc.ABC):
             return self.parent.getGUI()
         else:
             return None
+
+    # ------------------------------------------------------------------------------------------------------------------
+    def getChildren(self) -> dict:
+        """The direct children of this object, keyed by their id. Objects with children override this."""
+        return {}
+
+    # ------------------------------------------------------------------------------------------------------------------
+    def getObjectByPath(self, path: str):
+        """Look up a descendant by its path relative to this object, e.g. "group1/button1"."""
+        return resolve_path(self.getChildren(), path)
 
     # ------------------------------------------------------------------------------------------------------------------
     def sendMessage(self, message, client=None):
@@ -172,7 +219,7 @@ class Widget(GUI_Object):
             'padding_bottom': 0,
             'tooltip': '',
             'border_width': 1,
-            'border_style'
+            'border_style': 'solid',
             'border': True,
             'disabled': False,
             'dim': False
@@ -376,7 +423,9 @@ class Widget_Group(Widget):
         """
         Place a child widget into this group at the given grid cell.
         If row or column is None, auto‐find the first spot that fits.
+        Containers and stacks are wrapped automatically (see as_widget).
         """
+        widget = as_widget(widget)
         # 2) find or check placement
         if row is None or column is None:
             row, column = self._placeObject(row, column, width, height)
@@ -432,74 +481,16 @@ class Widget_Group(Widget):
     # ------------------------------------------------------------------------------------------------------------------
     def _checkSpace(self, row: int, column: int, width: int, height: int):
         """Raise if the specified rect is out of bounds or overlaps existing children."""
-        rows = self.config['rows']
-        cols = self.config['columns']
-        if row < 1 or column < 1 or row + height - 1 > rows or column + width - 1 > cols:
-            raise ValueError("Object does not fit within group bounds")
-
-        # build occupancy grid
-        occ = [[False] * cols for _ in range(rows)]
-        for e in self.objects.values():
-            for r in range(e.parent_config['row'] - 1, e.parent_config['row'] - 1 + e.parent_config['height']):
-                for c in range(e.parent_config['column'] - 1, e.parent_config['column'] - 1 + e.parent_config['width']):
-                    occ[r][c] = True
-
-        for r in range(row - 1, row - 1 + height):
-            for c in range(column - 1, column - 1 + width):
-                if occ[r][c]:
-                    raise ValueError("Grid cells already occupied")
+        grid.check_space(self.config['rows'], self.config['columns'],
+                         [child.parent_config for child in self.objects.values()],
+                         row, column, width, height, name='group')
 
     # ------------------------------------------------------------------------------------------------------------------
-    def _placeObject(
-            self,
-            row: int | None,
-            column: int | None,
-            width: int,
-            height: int
-    ) -> tuple[int, int]:
-        """
-        Finds the first available position for an object of given size.
-        If one coordinate is fixed, searches along the other.
-        """
-        rows = self.config['rows']
-        cols = self.config['columns']
-
-        # build occupancy grid
-        occ = [[False] * cols for _ in range(rows)]
-        for e in self.objects.values():
-            for r in range(e.parent_config['row'] - 1, e.parent_config['row'] - 1 + e.parent_config['height']):
-                for c in range(e.parent_config['column'] - 1, e.parent_config['column'] - 1 + e.parent_config['width']):
-                    occ[r][c] = True
-
-        def fits(r: int, c: int) -> bool:
-            if r < 1 or c < 1 or r + height - 1 > rows or c + width - 1 > cols:
-                return False
-            for rr in range(r - 1, r - 1 + height):
-                for cc in range(c - 1, c - 1 + width):
-                    if occ[rr][cc]:
-                        return False
-            return True
-
-        # Neither fixed: scan rows then cols
-        if row is None and column is None:
-            for r in range(1, rows - height + 2):
-                for c in range(1, cols - width + 2):
-                    if fits(r, c):
-                        return r, c
-
-        # Row fixed: scan columns
-        if row is not None and column is None:
-            for c in range(1, cols - width + 2):
-                if fits(row, c):
-                    return row, c
-
-        # Column fixed: scan rows
-        if column is not None and row is None:
-            for r in range(1, rows - height + 2):
-                if fits(r, column):
-                    return r, column
-
-        raise ValueError("No available space to place object")
+    def _placeObject(self, row: int | None, column: int | None, width: int, height: int) -> tuple[int, int]:
+        """Find the first free position for an object of the given size (see grid.find_space)."""
+        return grid.find_space(self.config['rows'], self.config['columns'],
+                               [child.parent_config for child in self.objects.values()],
+                               row, column, width, height)
 
     def _markSpace(self, row: int, column: int, width: int, height: int):
         """
@@ -509,25 +500,8 @@ class Widget_Group(Widget):
         pass
 
     # -------------------------------------------------------------------------------------------------------------
-    def getObjectByPath(self, path: str) -> Widget | Widget_Group | None:
-        """
-        Recursively look up a child inside this group via "sub1/sub2/widget".
-        """
-        # same as your stub, unchanged
-        first, rest = split_path(path)
-        if not first:
-            return None
-
-        if first not in self.objects:
-            return None
-
-        child = self.objects[first]
-
-        if not rest:
-            return child
-        if isinstance(child, Widget_Group):
-            return child.getObjectByPath(rest)
-        return None
+    def getChildren(self) -> dict:
+        return self.objects
 
     # -------------------------------------------------------------------------------------------------------------
     def getConfiguration(self) -> dict:
@@ -827,17 +801,8 @@ class GroupPageWidget(Widget):
         self.logger.important(f"Group {self.id} got an event: {message}")
 
     # ------------------------------------------------------------------------------------------------------------------
-    def getObjectByPath(self, path: str) -> Any:
-        # same as your stub, unchanged
-        first, rest = split_path(path)
-        if not first:
-            return None
-
-        if first not in self.groups:
-            self.logger.warning(f"{first} not in self.pages")
-            return None
-
-        return self.groups[first].getObjectByPath(rest)
+    def getChildren(self) -> dict:
+        return self.groups
 
     # ------------------------------------------------------------------------------------------------------------------
     def getGUI(self):
@@ -889,7 +854,7 @@ class GUI_Container(GUI_Object):
 
             # visuals
             "background_color": [0, 0, 0, 0],  # transparent by default
-            "border_color": [255, 255, 255, 0.12],
+            "border_color": [1, 1, 1, 0.12],
             "border_width": 1,
             "border_style": "solid",
             "border_radius": 6,
@@ -919,18 +884,8 @@ class GUI_Container(GUI_Object):
         obj.parent = self
 
     # ------------------------------------------------------------------------------------------------------------------
-    def getObjectByPath(self, path):
-        first, remainder = split_path(path)
-
-        if self.object is None:
-            return None
-
-        if first != self.object.id:
-            return None
-
-        if not remainder:
-            return self.object
-        return self.object.getObjectByPath(remainder)
+    def getChildren(self) -> dict:
+        return {self.object.id: self.object} if self.object is not None else {}
 
     # ------------------------------------------------------------------------------------------------------------------
     def getConfiguration(self) -> dict:
@@ -966,7 +921,7 @@ class GUI_CollapsibleContainer(GUI_Container):
             "headbar_height": 28,
             "headbar_background_color": [1, 1, 1, 0.1],
             "headbar_border_width": 1,
-            "headbar_border_color": [255, 255, 255, 0.12],
+            "headbar_border_color": [1, 1, 1, 0.12],
             "headbar_radius": 6,
             "transition_ms": 160,
         }
@@ -1000,16 +955,9 @@ class GUI_Container_Stack(GUI_Object):
         self.containers[container.id] = container
         container.parent = self
 
-        message = AddMessage(
-            data=AddMessageData(
-                type='container',
-                parent=self.uid,
-                id=container.id,
-                config=container.getPayload()
-            )
-        )
-
-        # self.
+        if self.getGUI() is not None:
+            _logger.warning(f"Stack '{self.id}': container '{container.id}' was added while the GUI is running. "
+                            f"The frontend does not add containers live yet; it appears after a page reload.")
 
     # ------------------------------------------------------------------------------------------------------------------
     def removeContainer(self, container: str | GUI_Container):
@@ -1022,28 +970,13 @@ class GUI_Container_Stack(GUI_Object):
         del self.containers[container.id]
         container.parent = None
 
-        message = RemoveMessage(
-            data=RemoveMessageData(
-                type='container',
-                parent=self.uid,
-                id=container.id
-            )
-        )
+        if self.getGUI() is not None:
+            _logger.warning(f"Stack '{self.id}': container '{container.id}' was removed while the GUI is running. "
+                            f"The frontend does not remove containers live yet; it disappears after a page reload.")
 
     # ------------------------------------------------------------------------------------------------------------------
-    def getObjectByPath(self, path: str) -> Any:
-
-        first, remainder = split_path(path)
-        if not first:
-            return None
-
-        if first not in self.containers:
-            return None
-
-        if not remainder:
-            return self.containers[first]
-
-        return self.containers[first].getObjectByPath(remainder)
+    def getChildren(self) -> dict:
+        return self.containers
 
     # ------------------------------------------------------------------------------------------------------------------
     def getConfiguration(self) -> dict:
@@ -1082,17 +1015,8 @@ class ContainerWrapper(Widget):
     # === METHODS ======================================================================================================
 
     # === PRIVATE METHODS ==============================================================================================
-    def getObjectByPath(self, path: str) -> Any:
-        first, remainder = split_path(path)
-        if not first:
-            return None
-
-        if first == self.container.id:
-            if not remainder:
-                return self.container
-            return self.container.getObjectByPath(remainder)
-
-        return None
+    def getChildren(self) -> dict:
+        return {self.container.id: self.container}
 
     # ------------------------------------------------------------------------------------------------------------------
     def getPayload(self) -> dict:

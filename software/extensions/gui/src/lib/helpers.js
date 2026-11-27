@@ -49,8 +49,12 @@ export function getColor(color) {
 
 function _getColor(color) {
     if (Array.isArray(color)) {
-        // Python-style [r, g, b] or [r, g, b, a] with 0–1 values
+        // Python-style [r, g, b] or [r, g, b, a] with 0–1 values.
+        // Arrays with a channel above 1 are taken as 0–255 (some container defaults are written that way).
         const [r, g, b, a = 1] = color;
+        if (r > 1 || g > 1 || b > 1) {
+            return {r: Math.round(r), g: Math.round(g), b: Math.round(b), a: a};
+        }
         return {
             r: Math.round(r * 255),
             g: Math.round(g * 255),

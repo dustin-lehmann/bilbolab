@@ -73,7 +73,7 @@ export let OBJECT_MAPPING = {
     'map': MapWidget,
     'ContainerWrapper': ContainerWrapperWidget,
     'container_stack': GUI_Container_Stack,
-    'collapsivle_container': CollapsibleContainer,
+    'collapsible_container': CollapsibleContainer,
     'container': GUI_Container,
     'digital_clock': DigitalClockWidget,
     'joystick_assignment': JoystickAssignmentWidget,
@@ -81,4 +81,15 @@ export let OBJECT_MAPPING = {
     'camera': CameraWidget,
     'bilbo_limbo': BilboLimboWidget,
     'experiment_designer': ExperimentDesignerWidget
+}
+
+/**
+ * Register a widget class for a type name, so code outside this file (robot-specific GUIs, projects) can add
+ * widgets without editing the table above. The type must match the `type` of the Python class.
+ */
+export function registerWidget(type, widget_class) {
+    if (OBJECT_MAPPING[type] && OBJECT_MAPPING[type] !== widget_class) {
+        console.warn(`registerWidget: replacing the widget class registered for type "${type}"`);
+    }
+    OBJECT_MAPPING[type] = widget_class;
 }
