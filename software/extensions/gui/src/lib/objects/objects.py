@@ -15,6 +15,7 @@ from extensions.gui.src.lib.messages import AddMessage, AddMessageData, RemoveMe
 from extensions.gui.src.lib.utilities import check_for_spaces, split_path, check_id
 from extensions.gui.src.lib.objects import grid
 from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 def resolve_path(children: dict, path: str):
@@ -850,7 +851,33 @@ class GroupPageWidget(Widget):
 
 
 # === GUI CONTAINER ====================================================================================================
+@dataclasses.dataclass
+class GUI_ContainerConfig(ConfigBase):
+    width_mode: str = "fill"  # 'fill' | 'fixed' | 'auto'
+    width: int | float = 100
+    height_mode: str = "fill"  # 'fill' | 'fixed' | 'auto'
+    height: int | float = 100
+    min_height: int | float = 0
+    max_height: Any = None
+    min_width: int | float = 0
+    max_width: Any = None
+    vertical_align: str = "top"  # 'top' | 'center' | 'bottom'
+    horizontal_align: str = "center"  # 'left' | 'center' | 'right'
+    overflow_y: str = "auto"
+    overflow_x: str = "auto"
+    padding: int | float = 4
+    background_color: Any = dataclasses.field(default_factory=lambda: [0, 0, 0, 0])  # transparent by default
+    border_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.12])
+    border_width: int | float = 1
+    border_style: str = "solid"
+    border_radius: int | float = 6
+    className: str = ""
+    role: str = ""
+    ariaLabel: str = ""
+
+
 class GUI_Container(GUI_Object):
+    Config = GUI_ContainerConfig  # subclasses with more options set their own config class here
     id: str
     parent: Any
     object: Widget | GUI_Container | None = None
@@ -861,38 +888,7 @@ class GUI_Container(GUI_Object):
     def __init__(self, id, **kwargs):
         super().__init__(id, **kwargs)
 
-        default_config = {
-            # sizing
-            "width_mode": "fill",  # 'fill' | 'fixed' | 'auto'
-            "width": 100,
-            "height_mode": "fill",  # 'fill' | 'fixed' | 'auto'
-            "height": 100,
-            "min_height": 0,
-            "max_height": None,
-            "min_width": 0,
-            "max_width": None,
-
-            # inner alignment & overflow
-            "vertical_align": "top",  # 'top' | 'center' | 'bottom'
-            "horizontal_align": "center",  # 'left' | 'center' | 'right'
-            "overflow_y": "auto",
-            "overflow_x": "auto",
-            "padding": 4,
-
-            # visuals
-            "background_color": [0, 0, 0, 0],  # transparent by default
-            "border_color": [1, 1, 1, 0.12],
-            "border_width": 1,
-            "border_style": "solid",
-            "border_radius": 6,
-
-            # optional role/class
-            "className": "",
-            "role": "",
-            "ariaLabel": "",
-        }
-
-        self.config = update_dict(default_config, kwargs)
+        self.config = self.Config.from_kwargs(kwargs, owner=self)
 
     # === PROPERTIES ===================================================================================================
     @property
@@ -936,27 +932,52 @@ class GUI_Container(GUI_Object):
 
 
 # === GUI COLLAPSIBLE CONTAINER ========================================================================================
+@dataclasses.dataclass
+class GUI_CollapsibleContainerConfig(GUI_ContainerConfig):
+    title: Any = None  # None: the container id
+    start_collapsed: bool = False
+    headbar_height: int | float = 28
+    headbar_background_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.1])
+    headbar_border_width: int | float = 1
+    headbar_border_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.12])
+    headbar_radius: int | float = 6
+    transition_ms: int | float = 160
+
+
 class GUI_CollapsibleContainer(GUI_Container):
+    Config = GUI_CollapsibleContainerConfig
     type = 'collapsible_container'
 
     def __init__(self, id, **kwargs):
         super().__init__(id, **kwargs)
 
-        default_config = {
-            "title": self.id,
-            "start_collapsed": False,
-            "headbar_height": 28,
-            "headbar_background_color": [1, 1, 1, 0.1],
-            "headbar_border_width": 1,
-            "headbar_border_color": [1, 1, 1, 0.12],
-            "headbar_radius": 6,
-            "transition_ms": 160,
-        }
-
-        self.config = update_dict(self.config, default_config, kwargs, allow_add=True)
+        if self.config.title is None:
+            self.config.title = self.id
 
 
 # === GUI CONTAINER STACK ==============================================================================================
+@dataclasses.dataclass
+class GUI_Container_StackConfig(ConfigBase):
+    pass
+
+    # Options declared only by the frontend (GUI_Container_Stack in src/lib/objects/objects.js). None: the frontend default applies.
+    direction: Any = None
+    spacing: Any = None
+    padding: Any = None
+    background_color: Any = None
+    border_color: Any = None
+    border_radius: Any = None
+    width_mode: Any = None
+    height_mode: Any = None
+    width: Any = None
+    height: Any = None
+    className: Any = None
+    role: Any = None
+    ariaLabel: Any = None
+
+    _optional = ConfigBase._optional + ('direction', 'spacing', 'padding', 'background_color', 'border_color', 'border_radius', 'width_mode', 'height_mode', 'width', 'height', 'className', 'role', 'ariaLabel',)
+
+
 class GUI_Container_Stack(GUI_Object):
     type = 'container_stack'
     id: str
@@ -967,11 +988,7 @@ class GUI_Container_Stack(GUI_Object):
         super().__init__(id, **kwargs)
         self.id = id
 
-        default_config = {
-
-        }
-
-        self.config = update_dict(default_config, kwargs)
+        self.config = GUI_Container_StackConfig.from_kwargs(kwargs, owner=self)
 
         self.containers = {}
 
@@ -1066,6 +1083,18 @@ class ContextMenuItem_Callbacks:
     click: CallbackContainer
 
 
+@dataclasses.dataclass
+class ContextMenuItemConfig(ConfigBase):
+    name: str = ''
+    text_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.8])
+    background_color: Any = dataclasses.field(default_factory=lambda: [0, 0, 0, 0])
+    font_weight: str = 'normal'
+    border: bool = False
+    border_color: Any = dataclasses.field(default_factory=lambda: [0.5, 0.5, 0.5])
+    front_icon: str = ''
+    back_icon: str = ''
+
+
 class ContextMenuItem:
     id: str
 
@@ -1075,18 +1104,7 @@ class ContextMenuItem:
     def __init__(self, id: str, **kwargs):
         self.id = id
 
-        default_config = {
-            'name': '',
-            'text_color': [1, 1, 1, 0.8],
-            'background_color': [0, 0, 0, 0],
-            'font_weight': 'normal',
-            'border': False,
-            'border_color': [0.5, 0.5, 0.5],
-            'front_icon': '',
-            'back_icon': '',
-        }
-
-        self.config = update_dict(default_config, kwargs)
+        self.config = ContextMenuItemConfig.from_kwargs(kwargs, owner=self)
         self.callbacks = ContextMenuItem_Callbacks()
 
         if self.config['name'] == '':
@@ -1158,6 +1176,14 @@ class ContextMenuItem:
 
 
 # === CONTEXT MENU GROUP ===============================================================================================
+@dataclasses.dataclass
+class ContextMenuGroupConfig(ConfigBase):
+    background_color: Any = 'inherit'
+    name: str = ''
+    text_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.8])
+    show_inline_title: bool = True
+
+
 class ContextMenuGroup:
     id: str
     items: dict[str, ContextMenuItem | ContextMenuGroup]
@@ -1169,15 +1195,8 @@ class ContextMenuGroup:
     def __init__(self, id: str, type: str = 'inline', **kwargs):
         self.id = id
 
-        default_config = {
-            'background_color': 'inherit',
-            'name': '',
-            'text_color': [1, 1, 1, 0.8],
-            'show_inline_title': True,
-        }
-
         self.type = type
-        self.config = update_dict(default_config, kwargs)
+        self.config = ContextMenuGroupConfig.from_kwargs(kwargs, owner=self)
 
         if self.config['name'] == '':
             self.config['name'] = self.id
@@ -1280,10 +1299,16 @@ class ContextMenuCallbacks:
     ...
 
 
+@dataclasses.dataclass
+class WidgetContextMenuConfig(ConfigBase):
+    background_color: Any = dataclasses.field(default_factory=lambda: [0.1, 0.1, 0.1, 0.9])
+    text_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.8])
+
+
 class WidgetContextMenu:
     type: str = 'context_menu'
     id: str
-    config: dict
+    config: WidgetContextMenuConfig
 
     items: dict[str, ContextMenuItem | ContextMenuGroup]
 
@@ -1294,12 +1319,7 @@ class WidgetContextMenu:
         self.id = id
         self.object = object
 
-        default_config = {
-            'background_color': [0.1, 0.1, 0.1, 0.9],
-            'text_color': [1, 1, 1, 0.8],
-        }
-
-        self.config = update_dict(default_config, kwargs)
+        self.config = WidgetContextMenuConfig.from_kwargs(kwargs, owner=self)
         self.logger = Logger(f"ContextMenu of {self.object.id}", 'DEBUG')
 
         self.items = {}

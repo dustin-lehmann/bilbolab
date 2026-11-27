@@ -104,6 +104,21 @@ class ConfigBase:
         return config
 
     @classmethod
+    def defaults(cls) -> dict:
+        """The default options as a plain dict."""
+        return cls().to_dict()
+
+    @classmethod
+    def check(cls, options: dict, owner: Any = '') -> None:
+        """Report the options this config does not declare, without building a config (for dict-based code)."""
+        if not isinstance(owner, str):
+            owner = f"{type(owner).__name__} '{getattr(owner, 'id', '')}'"
+        names = cls.field_names()
+        unknown = [key for key in (options or {}) if key not in names and key not in cls._passthrough]
+        if unknown:
+            cls._reportUnknown(unknown, owner)
+
+    @classmethod
     def _reportUnknown(cls, unknown: list[str], owner: str):
         names = cls.field_names()
         parts = []

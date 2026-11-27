@@ -4,6 +4,8 @@ from core.utils.callbacks import callback_definition, CallbackContainer, Callbac
 from core.utils.dict_utils import update_dict
 from core.utils.logging_utils import Logger
 from extensions.gui.src.lib.objects.objects import Widget, Widget_Callbacks
+import dataclasses
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 # === BILBO MODE WIDGET ================================================================================================
@@ -11,6 +13,31 @@ from extensions.gui.src.lib.objects.objects import Widget, Widget_Callbacks
 class BilboModeWidgetCallbacks(Widget_Callbacks):
     mode_clicked: CallbackContainer      # Called when a mode is clicked (mode_id)
     mode_changed: CallbackContainer      # Called when the mode changes (old_mode, new_mode)
+
+
+@dataclasses.dataclass
+class BilboModeWidgetConfig(WidgetConfig):
+    # Mode data
+    modes: list = dataclasses.field(default_factory=lambda: BilboModeWidget.DEFAULT_MODES.copy())
+    edges: list = dataclasses.field(default_factory=lambda: BilboModeWidget.DEFAULT_EDGES.copy())
+    current_mode: str = 'OFF'
+    # Layout
+    orientation: str = 'horizontal'  # 'horizontal' or 'vertical'
+    # Styling (sizes are calculated responsively by JS based on widget dimensions)
+    background_color: Any = dataclasses.field(default_factory=lambda: [0.15, 0.15, 0.18, 0.2])
+    circle_border_width: int | float = 2
+    circle_border_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.3])
+    circle_active_border_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.8])
+    circle_hover_scale: float = 1.08
+    label_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.9])
+    line_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.2])
+    line_width: int | float = 2
+    padding: int | float = 16
+
+    # Options declared only by the frontend (BilboModeWidget in src/lib/objects/js/bilbo_mode.js). None: the frontend default applies.
+    available_modes: Any = None
+
+    _optional = WidgetConfig._optional + ('available_modes',)
 
 
 class BilboModeWidget(Widget):
@@ -53,34 +80,10 @@ class BilboModeWidget(Widget):
     def __init__(self, widget_id: str | None = None, **kwargs):
         super().__init__(widget_id)
 
-        default_config = {
-            # Mode data
-            'modes': self.DEFAULT_MODES.copy(),
-            'edges': self.DEFAULT_EDGES.copy(),
-            'current_mode': 'OFF',
-
-            # Layout
-            'orientation': 'horizontal',  # 'horizontal' or 'vertical'
-
-            # Styling (sizes are calculated responsively by JS based on widget dimensions)
-            'background_color': [0.15, 0.15, 0.18, 0.2],
-            'circle_border_width': 2,
-            'circle_border_color': [1, 1, 1, 0.3],
-            'circle_active_border_color': [1, 1, 1, 0.8],
-            'circle_hover_scale': 1.08,
-
-            'label_color': [1, 1, 1, 0.9],
-
-            'line_color': [1, 1, 1, 0.2],
-            'line_width': 2,
-
-            'padding': 16,
-        }
-
         self.logger = Logger(f"BilboModeWidget {self.id}", 'DEBUG')
         self.callbacks = BilboModeWidgetCallbacks()
 
-        self.config = update_dict(self.config, default_config, kwargs, allow_add=True)
+        self.config = BilboModeWidgetConfig.from_kwargs(kwargs, owner=self, base=self.config)
 
         # Internal state
         self._modes: list[dict] = list(self.config.get('modes', []))

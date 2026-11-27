@@ -3,7 +3,8 @@ from typing import Any, Callable, Optional
 from core.utils.callbacks import callback_definition, CallbackContainer
 from core.utils.logging_utils import Logger
 from extensions.gui.src.lib.objects.objects import Widget
-from extensions.gui.src.lib.utilities import warn_on_unknown_kwargs
+import dataclasses
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 @callback_definition
@@ -14,6 +15,30 @@ class InputWidgetCallbacks:
       - invalid_input: fired when the user’s input fails validation
     """
     value_changed: CallbackContainer
+
+
+@dataclasses.dataclass
+class InputWidgetConfig(WidgetConfig):
+    title: Any = None  # None: the widget id
+    title_position: str = "top"  # 'top' or 'left'
+    visible: bool = True
+    color: Any = "transparent"
+    text_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1])
+    inputFieldColor: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.8])
+    inputFieldTextColor: Any = dataclasses.field(default_factory=lambda: [0, 0, 0])
+    inputFieldFontSize: int | float = 11
+    inputFieldAlign: str = "center"
+    inputFieldWidth: str = "100%"
+    inputFieldPosition: str = "center"
+    commit_on_blur: bool = False  # commit value when field loses focus
+
+    # Options declared only by the frontend (InputWidget in src/lib/objects/js/text.js). None: the frontend default applies.
+    inputFieldtext_color: Any = None
+    titlePosition: Any = None
+    value: Any = None
+
+    _optional = WidgetConfig._optional + ('inputFieldtext_color', 'titlePosition', 'value',)
+    # `tooltip` is a common option; when it is not given, the constructor sets it to the datatype
 
 
 class InputWidget(Widget):
@@ -52,25 +77,7 @@ class InputWidget(Widget):
         if config is None:
             config = {}
 
-        default_config = {
-            "title": None,  # defaults to widget_id if None
-            "title_position": "top",  # 'top' or 'left'
-            "visible": True,
-            "color": "transparent",
-            "text_color": [1, 1, 1],
-            "inputFieldColor": [1, 1, 1, 0.8],
-            "inputFieldTextColor": [0, 0, 0],
-            "inputFieldFontSize": 11,
-            "inputFieldAlign": "center",
-            "inputFieldWidth": "100%",
-            "inputFieldPosition": "center",
-            "tooltip": None,  # custom tooltip text
-            "commit_on_blur": False,  # commit value when field loses focus
-        }
-
-        self.config = {**default_config, **config, **kwargs}
-
-        warn_on_unknown_kwargs(kwargs, default_config, self.logger)
+        self.config = InputWidgetConfig.from_kwargs({**config, **kwargs}, owner=self)
 
         if self.config["title"] is None:
             self.config["title"] = self.id

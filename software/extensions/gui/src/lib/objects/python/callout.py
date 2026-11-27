@@ -10,6 +10,7 @@ from core.utils.colors import mix_colors
 from core.utils.logging_utils import Logger
 from core.utils.time import delayed_execution
 from extensions.gui.src.gui import AddMessage, AddMessageData, RemoveMessage, RemoveMessageData
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -80,6 +81,17 @@ class CalloutPayload:
 
 
 # ======================================================================================================================
+@dataclasses.dataclass
+class CalloutConfig(ConfigBase):
+    background_color: Any = None  # None: derived from the callout type
+    border_color: Any = None  # None: derived from the callout type
+    border_width: int | float = 1
+    text_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1])
+    title: Any = None
+    font_size: int | float = 9  # pt
+    font_family: str = 'inherit'
+
+
 class Callout:
     id: str
     text: str
@@ -107,17 +119,12 @@ class Callout:
 
         self.buttons = buttons or []
 
-        default_config = {
-            'background_color': mix_colors(CalloutColors.get_rgba(self.type, 0.15), [0.5, 0.5, 0.5, 0.2], t=0.8),
-            'border_color': CalloutColors.get_rgb(self.type),
-            'border_width': 1,
-            'text_color': [1, 1, 1],
-            'title': None,
-            'font_size': 9,  # pt
-            'font_family': 'inherit',
-        }
-
-        self.config = {**default_config, **kwargs}
+        self.config = CalloutConfig.from_kwargs(kwargs, owner=self)
+        if self.config.background_color is None:
+            self.config.background_color = mix_colors(CalloutColors.get_rgba(self.type, 0.15), [0.5, 0.5, 0.5, 0.2],
+                                                      t=0.8)
+        if self.config.border_color is None:
+            self.config.border_color = CalloutColors.get_rgb(self.type)
 
         self.logger = Logger(f"Callout({self.id})", "DEBUG")
 

@@ -466,6 +466,7 @@ import copy
 from core.utils.dict_utils import update_dict
 from core.utils.time import delayed_execution
 from extensions.gui.src.lib.objects.objects import Widget
+from extensions.gui.src.lib.objects.config import ConfigBase
 
 
 # ---- helpers -----------------------------------------------------------------
@@ -488,87 +489,104 @@ Point = Tuple[float, float]
 
 # ---- default configs (mirror the JS defaults) --------------------------------
 
-DEFAULT_X = {
-    'id': 'x',  # str: Axis ID. Any non-empty string.
-    'type': 'linear',  # str: 'linear' | 'time' | 'log' | 'category'
-    'unit': '',  # str: Unit label (e.g., 's', 'Hz'); free text.
-    'min': 'auto',  # float | int | 'auto': Lower bound; 'auto' to infer from data.
-    'max': 'auto',  # float | int | 'auto': Upper bound; 'auto' to infer from data.
-    'step_size': 1,  # float > 0: Tick step (only if ticks_mode='auto').
-    'color': (0.7, 0.7, 0.7, 1),  # Color: Axis line/tick color (RGBA).
-    'label': 'Time [s]',  # str: Axis label text (rendered near axis).
-    'label_font_size': 12,  # int: Font size in px.
-    'label_font_family': 'Roboto, sans-serif',  # str: CSS font-family fallback list.
-    'label_font_color': None,  # Color | None: Label text color; None => use theme/default.
-    'auto_skip': True,  # bool: Hide overlapping ticks automatically.
-    'ticks_mode': 'auto',  # str: 'auto' | 'custom'
-    'ticks': [],  # list[float|str]: Explicit tick values (if ticks_mode='custom').
-    'major_ticks': [],  # list[float|str]: Extra/emphasized tick positions.
-    'major_ticks_width': 1,  # float >= 0: Line width for major ticks.
-    'major_ticks_color': 'grid',  # Color | 'grid': Use grid color keyword or explicit color.
-    'major_ticks_force_label': True  # bool: Always show a label at major tick positions.
-}
+@dataclass
+class XAxisConfig(ConfigBase):
+    id: str = 'x'  # str: Axis ID. Any non-empty string.
+    type: str = 'linear'  # str: 'linear' | 'time' | 'log' | 'category'
+    unit: str = ''  # str: Unit label (e.g., 's', 'Hz'); free text.
+    min: str = 'auto'  # float | int | 'auto': Lower bound; 'auto' to infer from data.
+    max: str = 'auto'  # float | int | 'auto': Upper bound; 'auto' to infer from data.
+    step_size: int | float = 1  # float > 0: Tick step (only if ticks_mode='auto').
+    color: Any = (0.7, 0.7, 0.7, 1)  # Color: Axis line/tick color (RGBA).
+    label: str = 'Time [s]'  # str: Axis label text (rendered near axis).
+    label_font_size: int | float = 12  # int: Font size in px.
+    label_font_family: str = 'Roboto, sans-serif'  # str: CSS font-family fallback list.
+    label_font_color: Any = None  # Color | None: Label text color; None => use theme/default.
+    auto_skip: bool = True  # bool: Hide overlapping ticks automatically.
+    ticks_mode: str = 'auto'  # str: 'auto' | 'custom'
+    ticks: Any = field(default_factory=lambda: [])  # list[float|str]: Explicit tick values (if ticks_mode='custom').
+    major_ticks: Any = field(default_factory=lambda: [])  # list[float|str]: Extra/emphasized tick positions.
+    major_ticks_width: int | float = 1  # float >= 0: Line width for major ticks.
+    major_ticks_color: Any = 'grid'  # Color | 'grid': Use grid color keyword or explicit color.
+    major_ticks_force_label: bool = True  # bool: Always show a label at major tick positions.
 
-DEFAULT_Y = {
-    'id': 'y',  # str: Axis ID. Must be unique among y-axes.
-    'type': 'linear',  # str: 'linear' | 'log'
-    'unit': '',  # str: Unit label (e.g., 'V', '°C'); free text.
-    'color': (0.7, 0.7, 0.7, 1),  # Color: Axis line/tick color (RGBA).
-    'label': '',  # str: Axis label text.
-    'label_font_size': 12,  # int: Font size in px.
-    'label_font_family': 'Roboto, sans-serif',  # str: CSS font-family fallback list.
-    'label_font_color': None,  # Color | None: Label text color; None => use theme/default.
-    'position': 'left',  # str: 'left' | 'right'
-    'min': 'auto',  # float | int | 'auto': Lower bound; 'auto' to infer from data.
-    'max': 'auto',  # float | int | 'auto': Upper bound; 'auto' to infer from data.
-    'step_size': 0,  # float > 0: Tick step (only if ticks_mode='auto').
-    'auto_skip': True,  # bool: Hide overlapping ticks automatically.
-    'ticks_mode': 'auto',  # str: 'auto' | 'custom'
-    'ticks': [],  # list[float|str]: Explicit tick values (if ticks_mode='custom').
-    'major_ticks': [],  # list[float|str]: Extra/emphasized tick positions.
-    'major_ticks_width': 2,  # float >= 0: Line width for major ticks.
-    'major_ticks_color': 'grid',  # Color | 'grid': Use grid color keyword or explicit color.
-    'major_ticks_force_label': True  # bool: Always show a label at major tick positions.
-}
 
-DEFAULT_SERIES = {
-    'id': 's',  # str: Series ID (unique).
-    'unit': '',  # str: Unit for legend/tooltip (e.g., 'V'); free text.
-    'y_axis': 'y',  # str: Target Y axis ID to map values.
-    'tension': 0,  # float in [0,1]: Curve smoothing (0=straight lines).
-    'color': (0, 0, 1, 1),  # Color: Stroke color (RGBA).
-    'width': 1,  # float >= 0: Line width in px.
-    'line_style': 'solid',  # str: 'solid' | 'dashed' | 'dotted'
-    'marker': 'none',  # str: 'none' | 'circle' | 'square' | 'triangle' | 'cross' ...
-    'marker_fill': True,  # bool: Fill marker interior if applicable.
-    'marker_size': 5,  # float > 0: Marker size in px.
-    'fill': False,  # bool: Area fill under line.
-    'fill_color': (0, 0, 1, 0.2),  # Color: Fill color (RGBA, alpha usually < 1).
-    'visible': True,  # bool: Toggle series visibility.
-    'show_in_legend': True  # bool: Include series in legend.
-}
+DEFAULT_X = XAxisConfig.defaults()
 
-DEFAULT_PLOT = {
-    'background_color': (0, 0, 0, 0),  # Color: Canvas/page background (RGBA). (0 alpha = transparent)
-    'plot_background_color': (0.2, 0.2, 0.2, 0.5),  # Color: Chart plotting area background.
-    'show_grid': True,  # bool: Toggle major grid visibility.
-    'grid_color': (0.5, 0.5, 0.5, 1),  # Color: Grid line color.
-    'grid_width': 1,  # float >= 0: Grid line width in px.
-    'grid_line_style': 'solid',  # str: 'solid' | 'dashed' | 'dotted'
-    'show_legend': True,  # bool: Show/hide legend.
-    'legend_position': 'bottom',  # str: 'top' | 'bottom' | 'left' | 'right'
-    'legend_font_size': 12,  # int: Legend font size in px.
-    'legend_font_family': 'Roboto, sans-serif',  # str: CSS font-family fallback list.
-    'legend_font_color': (0.8, 0.8, 0.8, 1),  # Color: Legend text color.
-    'show_title': True, 'title': '',  # bool + str: Toggle & text for chart title.
-    'title_font_size': 12,  # int: Title font size in px.
-    'title_font_family': 'Roboto, sans-serif',  # str: CSS font-family fallback list.
-    'title_font_color': [0.8, 0.8, 0.8, 1],  # Color: Title text color.
-    'border_color': [0, 1, 0, 1],  # Color: Plot area border color.
-    'border_width': 1,  # float >= 0: Plot area border width in px.
-    'x_axis': {},  # dict: (Filled from XAxis.config). Put overrides here.
-    'y_axes': {}  # dict[str, dict]: {id: y-config}. Multiple Y axes supported.
-}
+
+@dataclass
+class YAxisConfig(ConfigBase):
+    id: str = 'y'  # str: Axis ID. Must be unique among y-axes.
+    type: str = 'linear'  # str: 'linear' | 'log'
+    unit: str = ''  # str: Unit label (e.g., 'V', '°C'); free text.
+    color: Any = (0.7, 0.7, 0.7, 1)  # Color: Axis line/tick color (RGBA).
+    label: str = ''  # str: Axis label text.
+    label_font_size: int | float = 12  # int: Font size in px.
+    label_font_family: str = 'Roboto, sans-serif'  # str: CSS font-family fallback list.
+    label_font_color: Any = None  # Color | None: Label text color; None => use theme/default.
+    position: str = 'left'  # str: 'left' | 'right'
+    min: str = 'auto'  # float | int | 'auto': Lower bound; 'auto' to infer from data.
+    max: str = 'auto'  # float | int | 'auto': Upper bound; 'auto' to infer from data.
+    step_size: int | float = 0  # float > 0: Tick step (only if ticks_mode='auto').
+    auto_skip: bool = True  # bool: Hide overlapping ticks automatically.
+    ticks_mode: str = 'auto'  # str: 'auto' | 'custom'
+    ticks: Any = field(default_factory=lambda: [])  # list[float|str]: Explicit tick values (if ticks_mode='custom').
+    major_ticks: Any = field(default_factory=lambda: [])  # list[float|str]: Extra/emphasized tick positions.
+    major_ticks_width: int | float = 2  # float >= 0: Line width for major ticks.
+    major_ticks_color: Any = 'grid'  # Color | 'grid': Use grid color keyword or explicit color.
+    major_ticks_force_label: bool = True  # bool: Always show a label at major tick positions.
+
+
+DEFAULT_Y = YAxisConfig.defaults()
+
+
+@dataclass
+class SeriesConfig(ConfigBase):
+    id: str = 's'  # str: Series ID (unique).
+    unit: str = ''  # str: Unit for legend/tooltip (e.g., 'V'); free text.
+    y_axis: str = 'y'  # str: Target Y axis ID to map values.
+    tension: int | float = 0  # float in [0,1]: Curve smoothing (0=straight lines).
+    color: Any = (0, 0, 1, 1)  # Color: Stroke color (RGBA).
+    width: int | float = 1  # float >= 0: Line width in px.
+    line_style: str = 'solid'  # str: 'solid' | 'dashed' | 'dotted'
+    marker: str = 'none'  # str: 'none' | 'circle' | 'square' | 'triangle' | 'cross' ...
+    marker_fill: bool = True  # bool: Fill marker interior if applicable.
+    marker_size: int | float = 5  # float > 0: Marker size in px.
+    fill: bool = False  # bool: Area fill under line.
+    fill_color: Any = (0, 0, 1, 0.2)  # Color: Fill color (RGBA, alpha usually < 1).
+    visible: bool = True  # bool: Toggle series visibility.
+    show_in_legend: bool = True  # bool: Include series in legend.
+
+
+DEFAULT_SERIES = SeriesConfig.defaults()
+
+
+@dataclass
+class LinePlotConfig(ConfigBase):
+    background_color: Any = (0, 0, 0, 0)  # Color: Canvas/page background (RGBA). (0 alpha = transparent)
+    plot_background_color: Any = (0.2, 0.2, 0.2, 0.5)  # Color: Chart plotting area background.
+    show_grid: bool = True  # bool: Toggle major grid visibility.
+    grid_color: Any = (0.5, 0.5, 0.5, 1)  # Color: Grid line color.
+    grid_width: int | float = 1  # float >= 0: Grid line width in px.
+    grid_line_style: str = 'solid'  # str: 'solid' | 'dashed' | 'dotted'
+    show_legend: bool = True  # bool: Show/hide legend.
+    legend_position: str = 'bottom'  # str: 'top' | 'bottom' | 'left' | 'right'
+    legend_font_size: int | float = 12  # int: Legend font size in px.
+    legend_font_family: str = 'Roboto, sans-serif'  # str: CSS font-family fallback list.
+    legend_font_color: Any = (0.8, 0.8, 0.8, 1)  # Color: Legend text color.
+    show_title: bool = True
+    title: str = ''  # bool + str: Toggle & text for chart title.
+    title_font_size: int | float = 12  # int: Title font size in px.
+    title_font_family: str = 'Roboto, sans-serif'  # str: CSS font-family fallback list.
+    title_font_color: Any = field(default_factory=lambda: [0.8, 0.8, 0.8, 1])  # Color: Title text color.
+    border_color: Any = field(default_factory=lambda: [0, 1, 0, 1])  # Color: Plot area border color.
+    border_width: int | float = 1  # float >= 0: Plot area border width in px.
+    x_axis: Any = field(default_factory=lambda: {})  # dict: (Filled from XAxis.config). Put overrides here.
+    y_axes: Any = field(default_factory=lambda: {})  # dict[str, dict]: {id: y-config}. Multiple Y axes supported.
+
+
+DEFAULT_PLOT = LinePlotConfig.defaults()
+
 
 
 # ---- data classes ------------------------------------------------------------
@@ -580,6 +598,7 @@ class XAxis:
     _plot_ref: LinePlot | None = None  # for live updates
 
     def set(self, **kwargs) -> "XAxis":
+        XAxisConfig.check(kwargs, owner=f"x axis '{self.id}'")
         self.config = _merge(self.config, kwargs, {'id': self.id})
         # Push to frontend if bound
         if self._plot_ref and self._plot_ref.widget:
@@ -621,6 +640,7 @@ class YAxis:
         self.config = _merge(DEFAULT_Y, self.config, {'id': self.id})
 
     def set(self, **kwargs) -> "YAxis":
+        YAxisConfig.check(kwargs, owner=f"y axis '{self.id}'")
         self.config = _merge(self.config, kwargs, {'id': self.id})
         return self
 
@@ -738,6 +758,7 @@ class LinePlot:
 
     def __init__(self, plot_id: str, **config_overrides):
         self.id = plot_id
+        LinePlotConfig.check(config_overrides, owner=f"line plot '{plot_id}'")
         self._config: Dict[str, Any] = _merge(DEFAULT_PLOT, config_overrides)
         self.x_axis = XAxis('x', _merge(DEFAULT_X, self._config.get('x_axis', {})))
         self.x_axis._plot_ref = self
@@ -756,12 +777,14 @@ class LinePlot:
         return self
 
     def set_theme(self, **kwargs) -> "LinePlot":
+        LinePlotConfig.check(kwargs, owner=f"line plot '{self.id}'")
         self._config = _merge(self._config, kwargs)
         return self
 
     # ---- Y axes --------------------------------------------------------------
 
     def add_y_axis(self, axis_id: str, **kwargs) -> YAxis:
+        YAxisConfig.check(kwargs, owner=f"y axis '{axis_id}'")
         y = YAxis(axis_id, kwargs)
         self.y_axes[axis_id] = y
         # live add to frontend
@@ -791,6 +814,7 @@ class LinePlot:
     # ---- Series --------------------------------------------------------------
 
     def add_series(self, series_id: str, points: Optional[Iterable[Point]] = None, **series_config) -> Series:
+        SeriesConfig.check(series_config, owner=f"series '{series_id}'")
         points = list(points or [])
         s = Series(self, series_id, series_config, list(points))
         self._series[series_id] = s

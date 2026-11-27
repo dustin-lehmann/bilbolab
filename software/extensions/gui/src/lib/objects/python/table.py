@@ -9,6 +9,7 @@ from core.utils.dataclass_utils import update_dataclass_from_dict
 from core.utils.events import event_definition, Event
 from core.utils.uuid_utils import generate_uuid
 from extensions.gui.src.lib.objects.objects import Widget
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 # ======================================================================================================================
@@ -613,6 +614,21 @@ class TableGroup:
 # Table
 
 
+@dataclasses.dataclass
+class TableConfig(WidgetConfig):
+    # Options declared only by the frontend (Table in src/lib/objects/js/table.js). None: the frontend default applies.
+    width: Any = None
+    title: Any = None
+    title_color: Any = None
+    title_font_size: Any = None
+    title_font_family: Any = None
+    title_font_align: Any = None
+    background_color: Any = None
+    enabled: Any = None
+
+    _optional = WidgetConfig._optional + ('width', 'title', 'title_color', 'title_font_size', 'title_font_family', 'title_font_align', 'background_color', 'enabled',)
+
+
 class Table(Widget):
     type = 'table'
     columns: dict[str, Column]
@@ -620,7 +636,8 @@ class Table(Widget):
 
     # ------------------------------------------------------------------------------------------------------------------
     def __init__(self, widget_id: str | None = None, **kwargs):
-        super().__init__(widget_id=widget_id, **kwargs)
+        super().__init__(widget_id=widget_id)
+        self.config = TableConfig.from_kwargs(kwargs, owner=self, base=self.config)
         self.columns = {}
         self.items = {}
         self.callbacks = TableCallbacks()

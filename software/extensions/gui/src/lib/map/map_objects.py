@@ -7,10 +7,27 @@ from typing import Any
 from core.utils.dict_utils import update_dict
 from core.utils.logging_utils import Logger
 from extensions.gui.src.lib.utilities import split_path
+import dataclasses
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 # === MAP OBJECT =======================================================================================================
+@dataclasses.dataclass
+class MapObjectConfig(ConfigBase):
+    """Options every map object has."""
+    name: Any = None  # None: the object id
+    highlight: bool = False
+    visible: bool = True
+    dim: bool = False
+    show_trail: bool = False
+    show_name: bool = True
+    show_coordinates: bool = False
+    tooltip: Any = None
+
+
 class MapObject(abc.ABC):
+    Config = MapObjectConfig  # subclasses set their own config class here
+    data_keys: tuple = ()  # keyword arguments that are data (position etc.), not options
     config: dict
     data: dict
     id: str
@@ -22,21 +39,11 @@ class MapObject(abc.ABC):
     def __init__(self, id, **kwargs):
 
         self.id = id
-        default_config = {
-            'name': id,
-
-            'highlight': False,
-            'visible': True,
-            'dim': False,
-            'show_trail': False,
-
-            'show_name': True,
-            'show_coordinates': False,
-
-            'tooltip': None
-        }
-
-        self.config = update_dict(default_config, kwargs)
+        # kwargs hold options and data (position etc.) side by side; the data keys are not options
+        options = {key: value for key, value in kwargs.items() if key not in self.data_keys}
+        self.config = self.Config.from_kwargs(options, owner=self)
+        if self.config.name is None:
+            self.config.name = id
         self.data = {}
         self.logger = Logger(f"Map Object {id}", 'DEBUG')
 
@@ -70,7 +77,7 @@ class MapObject(abc.ABC):
 
     # ------------------------------------------------------------------------------------------------------------------
     def getConfig(self):
-        return self.config
+        return self.config.to_dict()
 
     # ------------------------------------------------------------------------------------------------------------------
     def getData(self):
@@ -82,7 +89,7 @@ class MapObject(abc.ABC):
             'id': self.uid,
             'type': self.type,
             'data': self.data,
-            'config': self.config,
+            'config': self.config.to_dict(),
         }
         return payload
 
@@ -123,6 +130,13 @@ class MapObject(abc.ABC):
 
 
 # === MAP OBJECT GROUP =================================================================================================
+@dataclasses.dataclass
+class MapObjectGroupConfig(ConfigBase):
+    name: Any = None  # None: the group id
+    visible: bool = True
+    dim: bool = False
+
+
 class MapObjectGroup:
     id: str
 
@@ -138,13 +152,9 @@ class MapObjectGroup:
         self.id = id
         self.logger = Logger(f"Group {id}", 'DEBUG')
 
-        default_config = {
-            'name': id,
-            'visible': True,
-            'dim': False,
-        }
-
-        self.config = update_dict(default_config, kwargs)
+        self.config = MapObjectGroupConfig.from_kwargs(kwargs, owner=self)
+        if self.config.name is None:
+            self.config.name = id
 
         self.objects = {}
         self.groups = {}
@@ -249,14 +259,14 @@ class MapObjectGroup:
 
     # ------------------------------------------------------------------------------------------------------------------
     def getConfig(self):
-        return self.config
+        return self.config.to_dict()
 
     # ------------------------------------------------------------------------------------------------------------------
     def getPayload(self):
         payload = {
             'id': self.uid,
             'type': 'group',
-            'config': self.config,
+            'config': self.config.to_dict(),
             'objects': {k: v.getPayload() for k, v in self.objects.items()},
             'groups': {k: v.getPayload() for k, v in self.groups.items()}
         }
@@ -306,52 +316,64 @@ class MapObjectGroup:
 
 
 # === POINT ============================================================================================================
+@dataclasses.dataclass
+class PointConfig(MapObjectConfig):
+    size: float = 0.05  # radius; units depend on size_mode
+    size_mode: str = "meter"  # 'pixel' | 'meter'
+    color: Any = dataclasses.field(default_factory=lambda: [255 / 255, 134 / 255, 125 / 255, 1])  # RGBA 0..1
+    border_width: int | float = 1  # in px
+    border_color: Any = dataclasses.field(default_factory=lambda: [0, 0, 0, 1])  # RGBA 0..1
+    shape: str = "circle"  # 'circle' | 'square' | 'triangle' | 'diamond'
+
+    # Options declared only by the frontend (Point in src/lib/map/map_objects.js). None: the frontend default applies.
+    highlight_margin_px: Any = None
+    label_px: Any = None
+    layer: Any = None
+
+    _optional = MapObjectConfig._optional + ('highlight_margin_px', 'label_px', 'layer',)
+
+
 class Point(MapObject):
+    Config = PointConfig
+    data_keys = ('x', 'y',)
     type = 'point'
 
     # === INIT =========================================================================================================
     def __init__(self, id, **kwargs):
         super().__init__(id, **kwargs)
 
-        default_config = {
-            "size": 0.05,  # radius; units depend on size_mode
-            "size_mode": "meter",  # 'pixel' | 'meter'
-            "color": [255 / 255, 134 / 255, 125 / 255, 1],  # RGBA 0..1
-            "border_width": 1,  # in px
-            "border_color": [0, 0, 0, 1],  # RGBA 0..1
-            "shape": "circle",  # 'circle' | 'square' | 'triangle' | 'diamond'
-        }
-
         default_data = {
             'x': 0,
             'y': 0,
         }
 
-        self.config = update_dict(self.config, default_config, kwargs)
         self.data = update_dict(default_data, kwargs, allow_add=False)
 
     # === METHODS ======================================================================================================
 
 
 # === LINE =============================================================================================================
+@dataclasses.dataclass
+class LineConfig(MapObjectConfig):
+    visible: bool = True
+    color: Any = dataclasses.field(default_factory=lambda: [0.9, 0.9, 0.9, 0.6])  # RGBA 0..1
+    width: int | float = 2  # px
+    style: str = 'dashed'  # 'solid' | 'dashed' | 'dotted'
+    dash_px: Any = dataclasses.field(default_factory=lambda: [6, 4])  # used when style='dashed'
+    dot_px: Any = dataclasses.field(default_factory=lambda: [2, 3])  # used when style='dotted' (dot, gap)
+    show_name: bool = True
+    label_px: int | float = 12
+    label_offset_px: int | float = 8  # px offset along normal
+    layer: int | float = 2  # default below points
+
+
 class Line(MapObject):
+    Config = LineConfig
+    data_keys = ('start', 'end',)
     type = 'line'
 
     def __init__(self, id, start, end, **kwargs):
         super().__init__(id, **kwargs)
-
-        default_config = {
-            'visible': True,
-            'color': [0.9, 0.9, 0.9, 0.6],  # RGBA 0..1
-            'width': 2,  # px
-            'style': 'dashed',  # 'solid' | 'dashed' | 'dotted'
-            'dash_px': [6, 4],  # used when style='dashed'
-            'dot_px': [2, 3],  # used when style='dotted' (dot, gap)
-            'show_name': True,
-            'label_px': 12,
-            'label_offset_px': 8,  # px offset along normal
-            'layer': 2,  # default below points
-        }
 
         if isinstance(start, MapObject):
             if start.parent is None:
@@ -370,26 +392,28 @@ class Line(MapObject):
             'end': end,
         }
 
-        self.config = update_dict(self.config, default_config, kwargs)
         self.data = update_dict(default_data, kwargs, allow_add=False)
 
 
 # === CIRCLE ===========================================================================================================
+@dataclasses.dataclass
+class CircleConfig(MapObjectConfig):
+    color: Any = dataclasses.field(default_factory=lambda: [1, 0, 0, 1])  # fill RGBA
+    border_color: Any = dataclasses.field(default_factory=lambda: [0, 0, 0, 1])  # stroke RGBA
+    border_width: int | float = 1  # px
+    show_name: bool = False
+    label_px: int | float = 12
+    layer: int | float = 1
+    opacity: int | float = 1
+
+
 class Circle(MapObject):
+    Config = CircleConfig
+    data_keys = ('x', 'y', 'radius',)
     type = 'circle'
 
     def __init__(self, id, **kwargs):
         super().__init__(id, **kwargs)
-
-        default_config = {
-            'color': [1, 0, 0, 1],  # fill RGBA
-            'border_color': [0, 0, 0, 1],  # stroke RGBA
-            'border_width': 1,  # px
-            'show_name': False,
-            'label_px': 12,
-            'layer': 1,
-            'opacity': 1,
-        }
 
         default_data = {
             'x': 0,
@@ -397,28 +421,30 @@ class Circle(MapObject):
             'radius': 1,  # meters (world units)
         }
 
-        self.config = update_dict(self.config, default_config, kwargs)
         self.data = update_dict(default_data, kwargs, allow_add=False)
 
 
 # === ELLIPSE ==========================================================================================================
+@dataclasses.dataclass
+class EllipseConfig(MapObjectConfig):
+    color: Any = dataclasses.field(default_factory=lambda: [1, 0, 0, 0.35])  # fill RGBA
+    border_color: Any = dataclasses.field(default_factory=lambda: [0, 0, 0, 1])  # stroke RGBA
+    border_width: int | float = 1  # px
+    show_name: bool = False
+    label_px: int | float = 12
+    layer: int | float = 1
+    opacity: int | float = 1
+
+
 class Ellipse(MapObject):
+    Config = EllipseConfig
+    data_keys = ('x', 'y', 'rx', 'ry', 'psi',)
     type = 'ellipse'
 
     def __init__(self, id, **kwargs):
         super().__init__(id, **kwargs)
 
         # Visual config mirrors JS: fill/border RGBA, px-accurate border, label opts, layer, opacity
-        default_config = {
-            'color': [1, 0, 0, 0.35],  # fill RGBA
-            'border_color': [0, 0, 0, 1],  # stroke RGBA
-            'border_width': 1,  # px
-            'show_name': False,
-            'label_px': 12,
-            'layer': 1,
-            'opacity': 1,
-        }
-
         # Geometry in meters (world units), with rotation in radians (CCW from +x)
         default_data = {
             'x': 0.0,
@@ -428,25 +454,27 @@ class Ellipse(MapObject):
             'psi': 0.0,  # rotation [rad], CCW from +x
         }
 
-        self.config = update_dict(self.config, default_config, kwargs)
         self.data = update_dict(default_data, kwargs, allow_add=False)
 
 
 # === RECTANGLE ========================================================================================================
+@dataclasses.dataclass
+class RectangleConfig(MapObjectConfig):
+    color: Any = dataclasses.field(default_factory=lambda: [1, 0, 0, 0.35])  # fill RGBA
+    border_color: Any = dataclasses.field(default_factory=lambda: [0, 0, 0, 1])  # stroke RGBA
+    border_width: int | float = 1  # px
+    show_name: bool = False
+    label_px: int | float = 12
+    layer: int | float = 1
+
+
 class Rectangle(MapObject):
+    Config = RectangleConfig
+    data_keys = ('x', 'y', 'width', 'height', 'psi',)
     type = 'rectangle'
 
     def __init__(self, id, **kwargs):
         super().__init__(id, **kwargs)
-
-        default_config = {
-            'color': [1, 0, 0, 0.35],  # fill RGBA
-            'border_color': [0, 0, 0, 1],  # stroke RGBA
-            'border_width': 1,  # px
-            'show_name': False,
-            'label_px': 12,
-            'layer': 1,
-        }
 
         default_data = {
             'x': 0,
@@ -456,40 +484,35 @@ class Rectangle(MapObject):
             'psi': 0,  # rotation angle in radians (counter-clockwise)
         }
 
-        self.config = update_dict(self.config, default_config, kwargs)
         self.data = update_dict(default_data, kwargs, allow_add=False)
 
 
 # === AGENT ============================================================================================================
+@dataclasses.dataclass
+class AgentConfig(MapObjectConfig):
+    size: float = 0.05
+    size_mode: str = 'meter'  # 'meter' | 'pixel'
+    color: Any = dataclasses.field(default_factory=lambda: [0, 0.7, 0.7, 1])
+    border_color: Any = dataclasses.field(default_factory=lambda: [0, 0, 0, 1])
+    border_width: int | float = 1  # px
+    arrow_length: float = 0.2
+    arrow_length_mode: str = 'meter'
+    arrow_width: float = 0.02
+    arrow_width_mode: str = 'meter'
+    arrow_color: Any = 'inherit'  # 'inherit' | RGBA array
+    highlight: bool = False
+    highlight_margin_px: int | float = 4
+    label_px: int | float = 12
+    layer: int | float = 4
+
+
 class Agent(MapObject):
+    Config = AgentConfig
+    data_keys = ('x', 'y', 'psi',)
     type = 'agent'
 
     def __init__(self, id, **kwargs):
         super().__init__(id, **kwargs)
-
-        default_config = {
-            # body
-            'size': 0.05,
-            'size_mode': 'meter',  # 'meter' | 'pixel'
-            'color': [0, 0.7, 0.7, 1],
-            'border_color': [0, 0, 0, 1],
-            'border_width': 1,  # px
-
-            # arrow
-            'arrow_length': 0.2,
-            'arrow_length_mode': 'meter',
-            'arrow_width': 0.02,
-            'arrow_width_mode': 'meter',
-            'arrow_color': 'inherit',  # 'inherit' | RGBA array
-
-            # highlight
-            'highlight': False,
-            'highlight_margin_px': 4,
-
-            'label_px': 12,
-
-            'layer': 4,
-        }
 
         default_data = {
             'x': 0,
@@ -497,54 +520,47 @@ class Agent(MapObject):
             'psi': 0,  # radians (CCW from +x)
         }
 
-        self.config = update_dict(self.config, default_config, kwargs)
         self.data = update_dict(default_data, kwargs, allow_add=False)
 
 
 # === VISION AGENT =====================================================================================================
+@dataclasses.dataclass
+class VisionAgentConfig(AgentConfig):
+    arrow_length: int | float = 0.25
+    arrow_width: int | float = 0.03
+    fov: float = math.pi / 2  # radians
+    vision_radius: int | float = 0.5  # world units
+    vision_opacity: int | float = 0.3  # 0..1
+
+
 class VisionAgent(Agent):
     type = 'vision_agent'
-
-    def __init__(self, id, **kwargs):
-        # First, init as an Agent (gets Agent defaults + kwargs)
-        super().__init__(id, **kwargs)
-
-        # JS sets arrow defaults to 0.25/0.03 for the Vision Agent, but lets payload override.
-        # Only bump them if the caller *didn't* supply them.
-        if 'arrow_length' not in kwargs:
-            self.config['arrow_length'] = 0.25
-        if 'arrow_width' not in kwargs:
-            self.config['arrow_width'] = 0.03
-
-        # Vision-specific defaults (again, caller can override via kwargs)
-        self.config.setdefault('fov', math.pi / 2)  # radians
-        self.config.setdefault('vision_radius', 0.5)  # world units
-        self.config.setdefault('vision_opacity', 0.3)  # 0..1
+    Config = VisionAgentConfig
 
 
 # === COORDINATE SYSTEM ================================================================================================
+@dataclasses.dataclass
+class CoordinateSystemConfig(MapObjectConfig):
+    x_color: Any = dataclasses.field(default_factory=lambda: [1, 0, 0, 1])
+    y_color: Any = dataclasses.field(default_factory=lambda: [0, 1, 0, 1])
+    origin_color: Any = dataclasses.field(default_factory=lambda: [0.8, 0.8, 1, 1])
+    length: float = 0.25  # meters
+    width: float = 0.02  # meters (shaft width)
+    opacity: int | float = 1
+    show_name: bool = False
+    show_coordinates: bool = False
+    label_color: Any = dataclasses.field(default_factory=lambda: [0.9, 0.9, 0.9, 1])
+    label_px: int | float = 12
+    layer: int | float = 2
+
+
 class CoordinateSystem(MapObject):
+    Config = CoordinateSystemConfig
+    data_keys = ('x', 'y', 'psi',)
     type = 'coordinate_system'
 
     def __init__(self, id, **kwargs):
         super().__init__(id, **kwargs)
-
-        default_config = {
-            'x_color': [1, 0, 0, 1],
-            'y_color': [0, 1, 0, 1],
-            'origin_color': [0.8, 0.8, 1, 1],
-            'length': 0.25,  # meters
-            'width': 0.02,  # meters (shaft width)
-            'opacity': 1,
-
-            # labels
-            'show_name': False,
-            'show_coordinates': False,
-            'label_color': [0.9, 0.9, 0.9, 1],
-            'label_px': 12,
-
-            'layer': 2,
-        }
 
         default_data = {
             'x': 0,
@@ -552,5 +568,4 @@ class CoordinateSystem(MapObject):
             'psi': 0,  # radians
         }
 
-        self.config = update_dict(self.config, default_config, kwargs)
         self.data = update_dict(default_data, kwargs, allow_add=False)

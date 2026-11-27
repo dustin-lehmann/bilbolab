@@ -13,6 +13,7 @@ from core.utils.network.network import getHostIP
 from core.utils.time import IntervalTimer
 from core.utils.websockets import WebsocketServer
 from extensions.gui.src.lib.objects.objects import Widget
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 # --- Port allocator for dedicated RT_Plot WebSocket servers ---
 _next_port = 8800
@@ -218,6 +219,28 @@ class TimeSeries:
 
 
 # ======================================================================================================================
+@dataclasses.dataclass
+class RT_PlotConfig(ConfigBase):
+    background_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0])
+    time_ticks_color: Any = dataclasses.field(default_factory=lambda: [0.5, 0.5, 0.5])
+    force_major_ticks: bool = False
+    show_title: bool = True
+    title_position: str = "top"
+    title_font_size: int | float = 11
+    title_color: Any = dataclasses.field(default_factory=lambda: [0.8, 0.8, 0.8])
+    title: Any = None  # None: the plot id
+    show_legend: bool = True
+    legend_position: str = "bottom"
+    legend_align: str = "start"
+    legend_fullsize: bool = False
+    legend_font_size: int | float = 10
+    legend_label_type: str = "point"
+    legend_label_size: int | float = 6
+    use_queue: bool = False
+    use_local_time: bool = True
+    max_points_per_dataset: int | float = 5000
+
+
 class RT_Plot_Backend:
     _exit: bool = False
 
@@ -247,31 +270,9 @@ class RT_Plot_Backend:
         self.server.callbacks.new_client.register(self._on_new_client)
         self.server.callbacks.client_disconnected.register(self._on_client_disconnected)
 
-        default_plot_config = {
-            "background_color": [1, 1, 1, 0],
-            "time_ticks_color": [0.5, 0.5, 0.5],
-            "force_major_ticks": False,
-
-            "show_title": True,
-            "title_position": "top",
-            "title_font_size": 11,
-            "title_color": [0.8, 0.8, 0.8],
-            "title": self.id,
-
-            "show_legend": True,
-            "legend_position": "bottom",
-            "legend_align": "start",
-            "legend_fullsize": False,
-            "legend_font_size": 10,
-            "legend_label_type": "point",
-            "legend_label_size": 6,
-
-            "use_queue": False,
-            "use_local_time": True,
-            "max_points_per_dataset": 5000,
-        }
-
-        self.config = {**default_plot_config, **(plot_config or {}), **kwargs}
+        self.config = RT_PlotConfig.from_kwargs({**(plot_config or {}), **kwargs}, owner=self)
+        if self.config.title is None:
+            self.config.title = self.id
         self.y_axes: dict[str, Y_Axis] = {}
         self.time_series: dict[str, TimeSeries] = {}
 

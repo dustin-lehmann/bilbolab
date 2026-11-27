@@ -13,77 +13,61 @@ from core.utils.websockets import WebsocketServer
 from extensions.gui.src.lib.map.map_objects import MapObjectGroup, MapObject
 from extensions.gui.src.lib.objects.objects import Widget
 from extensions.gui.src.lib.utilities import split_path
+import dataclasses
+from typing import Any
+from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 # ======================================================================================================================
 MAP_DEFAULT_WS_PORT = 8700
 UPDATE_FREQUENCY = 20
 
 # ======================================================================================================================
-MAP_DEFAULT_CONFIG = {
-    # Geometry
-    "limits": {"x": [0, 3], "y": [0, 3]},
-    "origin": [0, 0],
-    "rotation": 0,  # in degrees
+@dataclasses.dataclass
+class MapConfig(ConfigBase):
+    limits: Any = dataclasses.field(default_factory=lambda: {"x": [0, 3], "y": [0, 3]})
+    origin: Any = dataclasses.field(default_factory=lambda: [0, 0])
+    rotation: int | float = 0  # in degrees
+    coordinate_system_size: float = 0.5  # in m
+    coordinate_system_alpha: float = 0.9
+    coordinate_system_width: int | float = 3  # px
+    map_border_width: int | float = 1  # px
+    map_border_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 1])
+    map_border_radius: float = 0.1  # in world units
+    map_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0])
+    background_color: Any = dataclasses.field(default_factory=lambda: [0, 0, 0, 0])
+    show_grid: bool = False
+    show_grid_coordinates: bool = True
+    adaptive_grid: bool = False
+    major_grid_size: int | float = 1
+    minor_grid_size: float = 0.5
+    major_grid_width: int | float = 1  # px
+    major_grid_style: str = "solid"
+    major_grid_color: Any = dataclasses.field(default_factory=lambda: [0.5, 0.5, 0.5, 0.4])
+    minor_grid_width: int | float = 1  # px
+    minor_grid_style: str = "dotted"
+    minor_grid_color: Any = dataclasses.field(default_factory=lambda: [0.5, 0.5, 0.5, 0.4])
+    tiles: bool = True
+    tile_size: float = 0.5
+    tile_colors: Any = dataclasses.field(default_factory=lambda: [[0.3, 0.3, 0.3, 1], [0.10980392156862745, 0.10588235294117647, 0.16862745098039217, 0.6]])
+    tile_border_width: int | float = 1  # px
+    tile_border_color: Any = dataclasses.field(default_factory=lambda: [0, 0, 0, 1])
+    show_tile_coordinates: bool = True
+    ticks_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 1])  # label color (RGBA 0..1)
+    ticks_bar_color: Any = dataclasses.field(default_factory=lambda: [0, 0, 0, 0.4])  # bar background under ticks (RGBA 0..1)
+    ticks_bar_size_px: int | float = 22  # thickness of left / bottom bars
+    ticks_padding_px: int | float = 4  # inner padding for text
+    min_label_px: int | float = 20  # minimal spacing between labels (px)
+    allow_zoom: bool = True
+    allow_drag: bool = True
+    allow_rotate: bool = False  # user-rotate not implemented
+    initial_display_center: Any = dataclasses.field(default_factory=lambda: [1.5, 1.5])
+    initial_display_zoom: float = 0.75
+    enable_overlay: bool = True
+    overlay_type: str = "side"  # Can be 'side', 'full', or 'external'
+    fps: int | float = 30
 
-    # Coordinate System
-    "coordinate_system_size": 0.5,  # in m
-    "coordinate_system_alpha": 0.9,
-    "coordinate_system_width": 3,  # px
 
-    # General Styling
-    "map_border_width": 1,  # px
-    "map_border_color": [1, 1, 1, 1],
-    "map_border_radius": 0.1,  # in world units
-    "map_color": [1, 1, 1, 0],
-    "background_color": [0, 0, 0, 0],
-
-    # Grid
-    "show_grid": False,
-    "show_grid_coordinates": True,
-    "adaptive_grid": False,
-    "major_grid_size": 1,
-    "minor_grid_size": 0.5,
-    "major_grid_width": 1,  # px
-    "major_grid_style": "solid",
-    "major_grid_color": [0.5, 0.5, 0.5, 0.4],
-    "minor_grid_width": 1,  # px
-    "minor_grid_style": "dotted",
-    "minor_grid_color": [0.5, 0.5, 0.5, 0.4],
-
-    # Tiling
-    "tiles": True,
-    "tile_size": 0.5,
-    "tile_colors": [
-        [0.3, 0.3, 0.3, 1],
-        [28 / 255, 27 / 255, 43 / 255, 0.6]
-    ],
-    "tile_border_width": 1,  # px
-    "tile_border_color": [0, 0, 0, 1],
-    "show_tile_coordinates": True,
-
-    # Ticks / labels
-    "ticks_color": [1, 1, 1, 1],  # label color (RGBA 0..1)
-    "ticks_bar_color": [0, 0, 0, 0.4],  # bar background under ticks (RGBA 0..1)
-    "ticks_bar_size_px": 22,  # thickness of left / bottom bars
-    "ticks_padding_px": 4,  # inner padding for text
-    "min_label_px": 20,  # minimal spacing between labels (px)
-
-    # Behaviour
-    "allow_zoom": True,
-    "allow_drag": True,
-    "allow_rotate": False,  # user-rotate not implemented
-
-    # Display
-    "initial_display_center": [1.5, 1.5],
-    "initial_display_zoom": 0.75,
-
-    # Overlay
-    "enable_overlay": True,
-    "overlay_type": "side",  # Can be 'side', 'full', or 'external'
-
-    # Rendering
-    "fps": 30,
-}
+MAP_DEFAULT_CONFIG = MapConfig.defaults()
 
 
 # ======================================================================================================================
@@ -114,7 +98,10 @@ class Map:
         self.id = id
 
         self.logger = Logger(f"Map {id}", 'DEBUG')
-        self.config = update_dict(copy.deepcopy(MAP_DEFAULT_CONFIG), kwargs)
+        if isinstance(kwargs.get('limits'), dict):
+            # limits may be given for one axis only; the other one keeps its default
+            kwargs = {**kwargs, 'limits': {**MapConfig().limits, **kwargs['limits']}}
+        self.config = MapConfig.from_kwargs(kwargs, owner=self)
         self.events = MapEvents()
         self.groups = {}
         self.objects = {}
@@ -285,7 +272,7 @@ class Map:
             'id': self.id,
             'groups': {k: v.getPayload() for k, v in self.groups.items()},
             'objects': {k: v.getPayload() for k, v in self.objects.items()},
-            'config': self.config,
+            'config': self.config.to_dict(),
             'websocket': {
                 'host': self.server.host,
                 'port': self.server.port,
