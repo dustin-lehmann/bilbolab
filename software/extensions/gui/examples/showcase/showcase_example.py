@@ -20,6 +20,7 @@ Run from the `software/` directory:
 
 import functools
 import math
+import random
 import time
 
 from core.utils.network.network import getHostIP
@@ -223,11 +224,11 @@ def main():
     for group in (lab, spare):
         table.items[group.id] = group
         group._table = table
-    lab.make_row(name='bilbo1', volt=16.4, load=42, armed=True, link=[OK + [0.9], 'ok'], role='lead', ping='Ping')
-    lab.make_row(name='bilbo2', volt=15.9, load=35, armed=True, link=[OK + [0.9], 'ok'], role='follow', ping='Ping')
-    lab.make_row(name='frodo1', volt=11.7, load=10, armed=False, link=[WARN + [0.9], 'weak'], role='idle',
+    row_bilbo1 = lab.make_row(name='bilbo1', volt=16.4, load=42, armed=True, link=[OK + [0.9], 'ok'], role='lead', ping='Ping')
+    row_bilbo2 = lab.make_row(name='bilbo2', volt=15.9, load=35, armed=True, link=[OK + [0.9], 'ok'], role='follow', ping='Ping')
+    row_frodo1 = lab.make_row(name='frodo1', volt=11.7, load=10, armed=False, link=[WARN + [0.9], 'weak'], role='idle',
                  ping='Ping')
-    spare.make_row(name='bilbo3', volt=14.1, load=0, armed=False, link=[BAD + [0.9], 'off'], role='idle',
+    row_bilbo3 = spare.make_row(name='bilbo3', volt=14.1, load=0, armed=False, link=[BAD + [0.9], 'off'], role='idle',
                    ping='Ping')
     tabs.add(table, title='Fleet')
 
@@ -340,6 +341,36 @@ def main():
     radius_input.callbacks.value_changed.register(on_radius)
     note_input.callbacks.value_changed.register(lambda value, *a, **kw: log(f'Note: {value}'))
     damping.callbacks.value_changed.register(lambda value, *a, **kw: log(f'Damping: {value}'))
+
+    # --- Fleet table: edits made in the table are requests; accept them and say so ------------------------------------
+    def wire_row(row):
+        name = row['name'].value
+
+        def on_ping(value, _name=name):
+            delay = random.randint(4, 40)
+            log(f'Ping {_name}: {delay} ms')
+            app.callout_handler.add(Callout(content=f'{_name} answered after {delay} ms.',
+                                            callout_type=CalloutType.INFO, timeout=3))
+
+        def on_armed(value, _row=row, _name=name):
+            _row['armed'].set(bool(value))
+            log(f"{_name} {'armed' if value else 'disarmed'}")
+
+        def on_role(value, _row=row, _name=name):
+            _row['role'].set(value)
+            log(f'{_name} role: {value}')
+
+        def on_load(value, _row=row, _name=name):
+            _row['load'].set(value)
+            log(f'{_name} load set to {value}')
+
+        row['ping'].callbacks.update_request.register(on_ping)
+        row['armed'].callbacks.update_request.register(on_armed)
+        row['role'].callbacks.update_request.register(on_role)
+        row['load'].callbacks.update_request.register(on_load)
+
+    for fleet_row in (row_bilbo1, row_bilbo2, row_frodo1, row_bilbo3):
+        wire_row(fleet_row)
 
     # =================================================================================================================
     # Terminal: command sets and commands for the same things
@@ -502,6 +533,7 @@ def main():
     voltage = 16.4
     dt = 0.1
     last_lap = 0
+    table_tick = 0
     while True:
         radius = float(radius_input.value or 1.0)
         target = (state['speed'] / 100.0) if state['mode'] == 'RUNNING' else 0.0
@@ -530,6 +562,17 @@ def main():
         lap.value = fraction
         lap.updateConfig(label=f'{int(fraction * 100)}%')
         battery.updateConfig(value=(voltage - 14.0) / 2.8, voltage=round(voltage, 1))
+        # Fleet table, once per second: bilbo1 is the simulated robot, bilbo2 its follower, bilbo3 is charging
+        table_tick += 1
+        if table_tick % 10 == 0:
+            row_bilbo1['volt'].set(round(voltage, 1))
+            row_bilbo1['load'].set(int(10 + 85 * actual))
+            row_bilbo2['load'].set(int(8 + 60 * actual))
+            charging = min(16.8, float(row_bilbo3['volt'].value) + 0.02)
+            row_bilbo3['volt'].set(round(charging, 2))
+            weak = random.random() < 0.3
+            row_frodo1['link'].set([(WARN if weak else OK) + [0.9], 'weak' if weak else 'ok'])
+
         laps = int(angle // (2 * math.pi))
         if laps != last_lap:
             last_lap = laps
