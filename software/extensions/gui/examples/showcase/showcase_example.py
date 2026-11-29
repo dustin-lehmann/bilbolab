@@ -97,7 +97,7 @@ def main():
     stop = Button(widget_id='stop', text='Stop', color=RED)
     heading_dial = RotaryDialWidget(widget_id='heading_offset', min_value=-90, max_value=90, increment=5, value=0,
                                     continuousUpdates=True, dialColor=[0.4, 0.7, 0.9], dialWidth=6, title='Offset')
-    radius_input = InputWidget(widget_id='radius', title='Radius [m]:', title_position='left', datatype='float',
+    radius_input = InputWidget(widget_id='radius', title='Radius 0.3–1.4 m:', title_position='left', datatype='float',
                                value=1.0, validator=lambda x: 0.3 <= x <= 1.4, inputFieldWidth='60px',
                                inputFieldPosition='right')
     note_input = InputWidget(widget_id='note', title='Note:', title_position='left', inputFieldWidth='110px',
