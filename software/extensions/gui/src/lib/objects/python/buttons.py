@@ -43,6 +43,7 @@ class ButtonConfig(WidgetConfig):
 
 class Button(Widget):
     type = 'button'
+    Config = ButtonConfig  # subclasses with more options set their own config class here
     text: str
     config: ButtonConfig
 
@@ -58,7 +59,7 @@ class Button(Widget):
         self.callbacks = ButtonCallbacks()
 
         # self.config = {**default_config, **kwargs}
-        self.config = ButtonConfig.from_kwargs(kwargs, owner=self, base=self.config)
+        self.config = self.Config.from_kwargs(kwargs, owner=self, base=self.config)
 
         if text is not None:
             self.config['text'] = text
@@ -255,3 +256,20 @@ class MultiStateButton(Widget):
     # ------------------------------------------------------------------------------------------------------------------
     def init(self, *args, **kwargs):
         pass
+
+
+# === CONFIRM BUTTON ===================================================================================================
+@dataclasses.dataclass
+class ConfirmButtonConfig(ButtonConfig):
+    confirm_text: str = 'Click again to confirm'  # shown while the button waits for the second click
+    confirm_time: float = 3.0  # seconds the button waits before it falls back to its normal state
+
+
+class ConfirmButton(Button):
+    """
+    A button for actions that should not happen by accident (calibrate, flash firmware, reset the estimator).
+    The first click only arms it; the click callback fires on a second click within `confirm_time` seconds.
+    Everything else works like a normal Button.
+    """
+    type = 'confirm_button'
+    Config = ConfirmButtonConfig

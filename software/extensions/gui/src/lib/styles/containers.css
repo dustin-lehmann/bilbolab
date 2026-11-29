@@ -1,0 +1,439 @@
+/*
+ * Groups with tabs (GroupPageWidget), containers, stacks and collapsibles.
+ *
+ * These rules were part of styles.css. They moved into their own file, unchanged, so that the app (app.html) can
+ * use them too: styles.css also lays out the desktop page and cannot be loaded there.
+ * Loaded right after styles.css wherever that is loaded.
+ */
+
+/* === GROUP CONTAINER ============================================================================================== */
+.groupContainer {
+    display: grid;
+    grid-template-columns: 1fr;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    /*overflow: hidden;*/
+}
+
+
+.groupContainer[data-group-bar-position="top"] {
+    grid-template-rows: auto 1fr;
+    gap: 2px;
+    grid-template-areas:
+    "titlebar"
+    "content";
+}
+
+.groupContainer[data-group-bar-position="bottom"] {
+    grid-template-rows: 1fr auto;
+    gap: 2px;
+    grid-template-areas:
+    "content"
+    "titlebar";
+}
+
+
+/* the scroll container */
+.groupContainer .titlebar {
+    display: flex;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 3px;
+    gap: 6px;
+    min-height: 30px;
+    overflow-x: hidden; /* scroll horizontally when needed */
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    grid-area: titlebar;
+    scrollbar-gutter: stable both-edges; /* optional, keeps layout from jumping */
+    min-width: 0;
+    /*border: 1px solid red;*/
+}
+
+
+.groupContainer .titlebar[data-group-bar-style="buttons"] {
+    /*background: red;*/
+    display: flex;
+}
+
+.groupContainer[data-show-group-bar=false] .titlebar {
+    display: none;
+}
+
+.groupContainer[data-group-bar-position="top"] .titlebar {
+    /*border-bottom: 1px solid rgba(255, 255, 255, 0.2);*/
+}
+
+.groupContainer[data-group-bar-position="bottom"] .titlebar {
+    /*border-top: 1px solid rgba(255, 255, 255, 0.2);*/
+}
+
+
+.groupContainer .titlebar[data-group-bar-style="buttons"] .button {
+
+}
+
+.groupContainer .titlebar[data-group-bar-style="icons"] {
+    /*background: blue;*/
+}
+
+.groupContainer .titlebar[data-group-bar-style="dots"] {
+    /*background: green;*/
+}
+
+.groupContainer .content {
+    grid-area: content;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    /*background: greenyellow;*/
+}
+
+/* keep tabs on one line and size to their contents */
+.groupContainer .titlebar .gwp-bar {
+    display: flex;
+    align-items: stretch;
+    gap: 3px;
+    /*width: 100%;*/
+    flex-wrap: nowrap; /* no wrapping */
+    min-width: 0;
+    width: 100%;
+}
+
+/* stretch vs fit (fit = default flex: 0, stretch = flex: 1) */
+.groupContainer .titlebar .gwp-bar [data-group-id] { /* placeholder selector for specificity */
+}
+
+.groupContainer .titlebar .gwp-bar .gwp-tab {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(255, 255, 255, 0.92);
+    border-radius: 4px;
+    padding: 4px 6px;
+    font: inherit;
+    font-size: clamp(11px, 1.1vw, 14px);
+    line-height: 1.2;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 120ms ease, border-color 120ms ease, transform 60ms ease;
+}
+
+.groupContainer .titlebar .gwp-bar .gwp-tab.is-stretch {
+    flex: 1 1 0;
+    justify-content: center;
+    text-align: center;
+}
+
+.groupContainer .titlebar .gwp-bar .gwp-tab:not(.is-stretch) {
+    flex: 0 0 auto; /* fit */
+}
+
+.groupContainer .titlebar .gwp-bar .gwp-tab:hover {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.groupContainer .titlebar .gwp-bar .gwp-tab.is-active {
+    background: rgba(64, 128, 255, 0.2);
+    border-color: rgba(64, 128, 255, 0.6);
+}
+
+/* buttons style marker (no extra visuals needed beyond base) */
+.groupContainer .titlebar[data-group-bar-style="buttons"] .gwp-tab--button {
+}
+
+/* icons style */
+.groupContainer .titlebar[data-group-bar-style="icons"] .gwp-tab--icon {
+    padding: 6px;
+    width: clamp(30px, 3vw, 38px);
+    height: clamp(30px, 3vw, 38px);
+    display: grid;
+    place-items: center;
+}
+
+.groupContainer .titlebar[data-group-bar-style="icons"] .gwp-tab--icon .gwp-tab__icon {
+    display: inline-block;
+    font-size: clamp(14px, 1.4vw, 18px);
+    line-height: 1;
+}
+
+/* dots style is intentionally left empty for now */
+.groupContainer .titlebar[data-group-bar-style="dots"] { /* no-op by request */
+}
+
+
+@keyframes pg-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(2px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Wrap around .gwp-bar to host edge fades and overflow button */
+.gwp-bar-wrap {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto; /* tabs | … button */
+    align-items: stretch;
+    gap: 6px;
+    min-width: 0;
+    width: 100%;
+}
+
+/* Keep tabs on one line, hide any horizontal scrollbar now */
+.gwp-bar {
+    overflow: hidden;
+}
+
+/* Subtle edge fade to hint overflow */
+.gwp-bar-wrap::before,
+.gwp-bar-wrap::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 22px;
+    pointer-events: none;
+    opacity: .0; /* default off */
+    transition: opacity 120ms ease;
+}
+
+.gwp-bar-wrap::after {
+    right: calc(32px + 6px); /* make room for … button + gap */
+    background: linear-gradient(to right, transparent, rgba(0, 0, 0, .35));
+}
+
+.gwp-bar-wrap[data-overflow-right="true"]::after {
+    opacity: 1;
+}
+
+/* Overflow button */
+.gwp-overflow-btn {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, .18);
+    background: rgba(255, 255, 255, .06);
+    color: rgba(255, 255, 255, .92);
+    border-radius: 4px;
+    padding: 0 10px;
+    min-width: 30px;
+    font: inherit;
+    cursor: pointer;
+    /*display: block; !* shown only when needed *!*/
+    /*background: red;*/
+}
+
+.gwp-overflow-btn[aria-expanded="true"] {
+    background: rgba(64, 128, 255, .25);
+    border-color: rgba(64, 128, 255, .6);
+}
+
+/* Overflow menu */
+.gwp-overflow-menu {
+    position: absolute;
+    top: 100%;
+    margin-top: 6px;
+    background: rgba(24, 24, 28, .98);
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 6px;
+    padding: 6px;
+    min-width: 180px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+    z-index: 10;
+}
+
+.gwp-overflow-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 6px 8px;
+    border: 0;
+    background: transparent;
+    color: rgba(255, 255, 255, .92);
+    border-radius: 4px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.gwp-overflow-item:hover {
+    background: rgba(255, 255, 255, .07);
+}
+
+.gwp-overflow-item.is-active {
+    background: rgba(64, 128, 255, .2);
+    outline: 1px solid rgba(64, 128, 255, .5);
+}
+
+.gwp-overflow-portal {
+    position: relative;
+    z-index: 9999;
+}
+
+
+/* === CONTAINER ==================================================================================================== */
+/* === GENERIC CONTAINERS ========================================================================================== */
+.gui-container {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-sizing: border-box;
+
+    /* visuals via CSS vars */
+    border-width: var(--gc-border-width, 1px);
+    border-style: var(--gc-border-style, solid);
+    border-color: var(--gc-border-color, #444);
+    border-radius: var(--gc-radius, 6px);
+    background: var(--gc-background, transparent);
+
+    /* when placed in your grid items, keep it tidy */
+    width: 100%;
+    min-width: 0;
+}
+
+.gui-container__content {
+    display: flex;
+    flex-direction: column;
+    gap: 0; /* you can set inner spacing by wrapping or via padding */
+    width: 100%;
+    min-width: 0;
+    /* padding / overflow set dynamically by JS */
+}
+
+/* Collapsible states (JS also manages inline max-height/opacity for smoothness) */
+.gui-container[data-collapsible="true"] .gui-container__content {
+    transition: max-height 180ms ease, opacity 180ms ease;
+    will-change: max-height, opacity;
+}
+
+/* Expose modes for debugging/authoring */
+.gui-container[data-height-mode="fill"] { /* fills available space in stacks */
+}
+
+.gui-container[data-height-mode="auto"] { /* grows with content */
+}
+
+.gui-container[data-height-mode="fixed"] { /* fixed px height */
+}
+
+/* === STACK LAYOUT ================================================================================================= */
+.gui-stack {
+    display: flex;
+    /* direction, gap, padding via inline styles */
+    box-sizing: border-box;
+
+    border-width: var(--gs-border-width, 1px);
+    border-style: var(--gs-border-style, solid);
+    border-color: var(--gs-border-color, #444);
+    border-radius: var(--gs-radius, 6px);
+    background: var(--gs-background, transparent);
+
+    width: 100%;
+    min-width: 0;
+}
+
+.gui-stack > * {
+    min-width: 0; /* prevent overflow when children are flexible */
+}
+
+/* Optional wrapper used when you add a GUI_Object directly to a stack (so per-item flex works) */
+.gui-stack__item {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* A tiny utility if you want a child to grab remaining space via CSS class, instead of JS opts */
+.grow-1 {
+    flex: 1 1 0;
+}
+
+.grow-0 {
+    flex: 0 0 auto;
+}
+
+
+.container-wrapper {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    border: 1px solid #555;
+    border-radius: 5px;
+
+    /* For Firefox */
+    scrollbar-width: thin; /* makes it slim */
+    scrollbar-color: rgba(0, 0, 0, 0.3) transparent; /* thumb and track */
+}
+
+/* For WebKit browsers (Chrome, Safari, Edge Chromium) */
+.container-wrapper::-webkit-scrollbar {
+    width: 8px; /* slim */
+    height: 8px;
+}
+
+.container-wrapper::-webkit-scrollbar-track {
+    background: transparent; /* no background track */
+}
+
+.container-wrapper::-webkit-scrollbar-thumb {
+    background-color: rgba(0, 0, 0, 0.3); /* subtle dark thumb */
+    border-radius: 4px;
+    transition: background-color 0.2s ease;
+}
+
+.container-wrapper::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+/* === Base container visuals reuse (applies to GUI_Container and CollapsibleContainer) ============================ */
+.gui-container {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-sizing: border-box;
+
+    border-width: var(--gc-border-width, 1px);
+    border-style: var(--gc-border-style, solid);
+    border-color: var(--gc-border-color, #444);
+    border-radius: var(--gc-radius, 6px);
+    background: var(--gc-background, transparent);
+
+    width: 100%;
+    min-width: 0;
+}
+
+.gui-container__content {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+}
+
+/* === Stack ====================================================================================================== */
+.gui-stack {
+    display: flex;
+    box-sizing: border-box;
+
+    border-width: var(--gs-border-width, 1px);
+    border-style: var(--gs-border-style, solid);
+    border-color: var(--gs-border-color, #444);
+    border-radius: var(--gs-radius, 6px);
+    background: var(--gs-background, transparent);
+
+    width: 100%;
+    min-width: 0;
+}
+
+.gui-stack > * {
+    min-width: 0;
+}
+
+.gui-stack__item {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}

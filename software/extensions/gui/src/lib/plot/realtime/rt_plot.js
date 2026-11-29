@@ -57,6 +57,61 @@ const forceMajorTicks = {
 };
 
 /**
+ * Keeps the dashes of dashed lines still.
+ *
+ * The canvas starts a dash pattern at the first point it draws. In a scrolling plot that point moves with the data
+ * and is replaced whenever an old sample leaves the view, so the dashes would crawl and jump along the line.
+ * This plugin sets the dash offset on every draw so that the pattern is fixed on the screen along horizontal runs:
+ * a flat dashed line (a target, a limit) shows dashes that do not move at all while the data scrolls under them.
+ * Steps and slopes add path length; that extra length is carried along when their points leave the view, so the
+ * pattern does not jump then either.
+ */
+const steadyDashes = {
+    id: "steadyDashes",
+    beforeDatasetDraw(chart, args) {
+        const meta = args.meta;
+        const dataset = chart.data.datasets[args.index];
+        const dash = dataset && dataset.borderDash;
+        const line = meta.dataset;
+        if (!line || !dash || !dash.length) return;
+        const period = dash.reduce((a, b) => a + b, 0) * (dash.length % 2 ? 2 : 1);
+        if (!(period > 0)) return;
+
+        const points = meta.data || [];
+        const start = (meta.controller && meta.controller._drawStart) || 0;
+        const raw = dataset.data || [];
+        if (start >= points.length || !raw[start]) return;
+        const first = raw[start].x;
+
+        // excess: path length minus horizontal distance of everything that has left on the left side
+        const state = meta._steadyDashes || (meta._steadyDashes = {first: null, excess: 0, extras: new Map()});
+        if (state.first !== null && first !== state.first) {
+            const gone = state.extras.get(first);
+            state.excess = gone === undefined ? 0 : (state.excess + gone) % period;
+        }
+        state.first = first;
+
+        // the same excess from the first drawn point to each of the next ones, in pixels
+        state.extras = new Map();
+        const stepped = !!dataset.stepped;
+        let extra = 0;
+        const last = Math.min(points.length, raw.length, start + 80);
+        for (let i = start; i < last; i++) {
+            if (i > start) {
+                const dx = points[i].x - points[i - 1].x, dy = points[i].y - points[i - 1].y;
+                extra += (stepped ? Math.abs(dx) + Math.abs(dy) : Math.hypot(dx, dy)) - dx;
+            }
+            if (Number.isFinite(extra)) state.extras.set(raw[i].x, extra);
+        }
+
+        const base = dataset.borderDashOffset || 0;
+        let offset = (points[start].x - chart.chartArea.left + state.excess + base) % period;
+        if (offset < 0) offset += period;
+        line.options = Object.assign({}, line.options, {borderDashOffset: offset});
+    },
+};
+
+/**
  * Simple background color painter for the canvas.
  */
 const backgroundcolor_plugin = {
@@ -442,6 +497,7 @@ class RT_Plot {
 
     _buildPlugins() {
         this.chartPlugins = [
+            steadyDashes,
             backgroundcolor_plugin,
             // Add forceMajorTicks only if requested
             ...(this.config.force_major_ticks ? [forceMajorTicks] : []),

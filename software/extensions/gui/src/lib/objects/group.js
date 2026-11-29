@@ -103,7 +103,8 @@ export class WidgetGroup extends Widget {
         // ── Container styling ────────────────────────────────────────────────
         Object.assign(this.element.style, {
             background: getColor(background_color),
-            border: `${border_width}px solid ${getColor(border_color)}`,
+            // the default border color is left to the stylesheet, so themes can change it
+            border: `${border_width}px solid ${border_color === '#444' ? 'var(--group-border, #444)' : getColor(border_color)}`,
             display: 'flex',
             flexDirection: 'column',
             boxSizing: 'border-box',

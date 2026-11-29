@@ -25,7 +25,9 @@ from extensions.gui.src.lib.objects.python.popup import Popup
 from extensions.gui.src.lib.objects.python.sliders import SliderWidget
 from core.utils.dict_utils import update_dict
 
+from extensions.gui.src.lib.cli_terminal.app_cli import AppCLI
 from extensions.gui.src.lib.utilities import split_path
+from extensions.tools.cli.cli import CLI
 
 
 class FolderButton(Button):
@@ -158,6 +160,11 @@ class FolderPage:
         self.sendMessage(message)
 
         return instance
+
+    # ------------------------------------------------------------------------------------------------------------------
+    def add(self, obj: Widget, row=None, column=None, width=1, height=1, **kwargs) -> Widget:
+        """Same as addObject; the name the pages of the desktop GUI and the layout nodes use."""
+        return self.addObject(obj, row=row, column=column, width=width, height=height, **kwargs)
 
     # ------------------------------------------------------------------------------------------------------------------
     def removeObject(self, obj: Widget | str) -> None:
@@ -333,10 +340,9 @@ class FolderPage:
             if obj.id == first_segment:
                 if not remainder:
                     return obj
-                # must be a group to descend further
-                if isinstance(obj, Widget_Group):
-                    return obj.getObjectByPath(remainder)
-                return None
+                # anything that has children can be descended into: groups and the layout nodes
+                descend = getattr(obj, 'getObjectByPath', None)
+                return descend(remainder) if callable(descend) else None
 
         return None
 
@@ -350,11 +356,19 @@ class Folder:
 
     parent: Folder | App | None = None  # The parent folder or app, if any
 
-    def __init__(self, folder_id, **kwargs):
+    def __init__(self, folder_id, name: str | None = None, **kwargs):
+        """
+        :param folder_id: id of the folder, also its name on the button and in the path unless ``name`` is given
+        :param name: what the app shows for this folder, e.g. 'Robot 1' for the id 'bilbo1'
+        :param kwargs: options of the folder button (color, ...) and of the first page (rows, columns, ...)
+        """
         self.id = folder_id
         self.button = self._createButton(**kwargs)
 
         self.config = {}
+        if name is not None:
+            self.button.config['text'] = name
+            self.config['name'] = name
         self.pages = {}
         self.folders = {}
 
@@ -455,6 +469,12 @@ class Folder:
             raise TypeError(f"Expected str or int for page, got {type(page)}")
 
         return page.addObject(obj, row=row, column=column, width=width, height=height, **kwargs)
+
+    # ------------------------------------------------------------------------------------------------------------------
+    def add(self, obj: Widget, page: str | int | FolderPage = None, row=None, column=None, width=1, height=1,
+            **kwargs) -> Widget:
+        """Same as addObject; the name the pages of the desktop GUI and the layout nodes use."""
+        return self.addObject(obj, page=page, row=row, column=column, width=width, height=height, **kwargs)
 
     # ------------------------------------------------------------------------------------------------------------------
     def removeObject(self, page: str | int | FolderPage, obj: Widget | str) -> None:
@@ -672,6 +692,7 @@ class App:
 
         self.frontends = []
         self.popups = {}
+        self.cli: AppCLI | None = None
 
         self.server = AioHttpWebsocketServer(host=self.host, port=self.ws_port, heartbeats=False)
         self.server.callbacks.new_client.register(self._new_client_callback)
@@ -709,6 +730,9 @@ class App:
     def close(self):
         self.server.stop()
         self._exit = True
+        if self.js_process is not None:  # the web server started by runJSApp; without this it outlives the app
+            self.js_process.terminate()
+            self.js_process = None
         if self._task is not None and self._task.is_alive():
             self._task.join()
 
@@ -734,6 +758,16 @@ class App:
     @property
     def uid(self) -> str:
         return f":{self.id}:"
+
+    # ------------------------------------------------------------------------------------------------------------------
+    def setCLI(self, cli: CLI) -> None:
+        """
+        Make the commands of a CLI usable in the app. Take the same CLI object as for the desktop GUI
+        (``gui.cli_terminal.setCLI(cli)``): the app lists its sets and commands to tap, builds a form for the
+        arguments of a command, and still accepts typed lines. See ``lib/cli_terminal/app_cli.py``.
+        """
+        self.cli = AppCLI(self, cli)
+        self.function('setCLI', args=self.cli.getPayload(), spread_args=False)
 
     # ------------------------------------------------------------------------------------------------------------------
     def addFolder(self, folder: Folder, page: FolderPage | None = None, row=None, column=None, **kwargs) -> None:
@@ -860,6 +894,7 @@ class App:
             'options': self.options,
             'popups': {},
             'folder': self.root_folder.getPayload() if self.root_folder else None,
+            'cli': self.cli.getPayload() if self.cli else None,
         }
         return payload
 
@@ -888,6 +923,9 @@ class App:
             case 'request':
                 # These are handled by the parent objects, so no need to do something here
                 pass
+            case 'cli':
+                if self.cli is not None:
+                    self.cli.handleMessage(message.get('data'), sender=client)
             case _:
                 self.logger.warning(f"Unknown message type: {message['type']}")
 

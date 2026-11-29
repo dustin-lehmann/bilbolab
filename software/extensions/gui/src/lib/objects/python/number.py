@@ -31,6 +31,7 @@ class DigitalNumberWidgetConfig(WidgetConfig):
 
 
 class DigitalNumberWidget(Widget):
+    Config = DigitalNumberWidgetConfig  # subclasses with more options set their own config class here
     type: str = "digital_number"
     value: int | float
 
@@ -45,7 +46,7 @@ class DigitalNumberWidget(Widget):
 
         # Default configuration
 
-        self.config = DigitalNumberWidgetConfig.from_kwargs(kwargs, owner=self)
+        self.config = self.Config.from_kwargs(kwargs, owner=self)
 
         self.warn_on_out_of_bounds = warn_on_out_of_bounds
 
@@ -271,3 +272,23 @@ class DigitalClockWidget(Widget):
 
     def init(self, *args, **kwargs):
         pass
+
+
+# === SPARKLINE NUMBER =================================================================================================
+@dataclasses.dataclass
+class SparklineNumberConfig(DigitalNumberWidgetConfig):
+    history: int = 120  # number of samples in the trace
+    sample_period: int = 250  # ms between two samples; history * sample_period is the time span shown
+    sparkline_color: Any = None  # None: the theme's accent color
+    sparkline_fill: bool = True  # shade the area under the trace
+    title_position: str = 'top'
+
+
+class SparklineNumber(DigitalNumberWidget):
+    """
+    A digital number with a small trace of its recent values behind it, for when the trend matters but a full
+    plot would be too much. The trace is scaled between `min_value` and `max_value`. Used like a
+    DigitalNumberWidget: set `.value` or bind it.
+    """
+    type = 'sparkline_number'
+    Config = SparklineNumberConfig

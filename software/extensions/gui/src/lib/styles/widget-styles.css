@@ -78,7 +78,7 @@
     pointer-events: none; /* don't block pointer input */
     z-index: 2147483647; /* top of the world */
     transition: opacity 120ms ease, transform 120ms ease;
-    white-space: normal;
+    white-space: pre-line; /* a line break in the text starts a new line */
     font-family: Roboto, sans-serif, system-ui, -apple-system;
 }
 

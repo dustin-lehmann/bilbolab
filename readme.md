@@ -58,7 +58,6 @@ The framework follows a **three-layer architecture**:
 │   ├── joystick/             # Joystick control
 │   └── cli/                  # Command-line interface
 ├── robots/bilbo/             # BILBO robot interface
-├── projects/                 # Research projects
 └── utilities/                # Deployment scripts
 ```
 
@@ -111,6 +110,22 @@ cd extensions/gui && npm install && cd ../..
 # Run the BILBO application
 python robots/bilbo/applications/bilbo_general_application.py
 ```
+
+### GUI Demo (no robot needed)
+
+The showcase simulates a BILBO in a testbed with obstacles, using the nonlinear robot model and balancing
+controller from `robots/bilbo/simulation`. Double-click the map and the path planner of
+the framework finds a way there; drive the robot by joystick in the 3D view; change its settings in a
+parameter table. A second category has one page per kind of widget (buttons, inputs, displays, plots,
+tables, layout, feedback, media), and the terminal has command sets for all of it.
+
+```bash
+cd software
+python -m extensions.gui.examples.showcase.showcase_example
+```
+
+Open the address it prints (`http://<host>:8400/gui`). Add `?theme=light` or `?theme=legacy` to switch the
+look. The other examples in `extensions/gui/examples/` each cover one topic in more depth.
 
 ### On-Robot Software
 

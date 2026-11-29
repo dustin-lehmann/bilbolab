@@ -117,12 +117,13 @@ export class LinePlot_Series {
     }
 
     setValues(values) {
-        for (let value of values) {
-            // normalizes [[x,y], ...] or {x,y}
-            const x = Array.isArray(value) ? value[0] : value.x;
-            const y = Array.isArray(value) ? value[1] : value.y;
-            this.addValue(x, y);
-        }
+        // "set" replaces what the series shows; the chart is redrawn once, not once per point
+        const ds = this._plot.chart.data.datasets.find(d => d.id === this.id);
+        // normalizes [[x,y], ...] or {x,y}
+        ds.data = (values || []).map(value => Array.isArray(value)
+            ? {x: value[0], y: value[1]}
+            : {x: value.x, y: value.y});
+        this._plot.chart.update('none');
     }
 
     // === Interface wrapper ===
@@ -843,6 +844,11 @@ export class LinePlotWidget extends Widget {
                 data.plot.config,
                 data.plot.data
             );
+            // run what arrived while the plot did not exist yet (it is only built once the widget is visible)
+            for (const msg of this._pending || []) {
+                this.plot.function(msg.path, msg.function_name, msg.arguments, msg.spread_args);
+            }
+            this._pending = [];
         });
 
 
@@ -878,6 +884,10 @@ export class LinePlotWidget extends Widget {
 
         switch (msg.type) {
             case 'plot_function':
+                if (!this.plot) {
+                    (this._pending = this._pending || []).push(msg);
+                    break;
+                }
                 this.plot.function(msg.path, msg.function_name, msg.arguments, msg.spread_args);
                 break;
         }

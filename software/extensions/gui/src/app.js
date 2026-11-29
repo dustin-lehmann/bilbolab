@@ -9,6 +9,7 @@ import {DigitalNumberWidget} from "./lib/objects/js/text.js";
 import {Websocket} from "./lib/websocket.js";
 import {Callbacks, getColor, isObject, splitPath, writeToLocalStorage, getFromLocalStorage} from "./lib/helpers.js";
 import {WidgetGroup} from "./lib/objects/group.js";
+import {AppCommandSheet} from "./lib/app_commands.js";
 
 const DEFAULT_APP_WEBSOCKET_PORT = 8595
 const SPLASH_TIME = 250; // Time in milliseconds for the splash screen to be displayed
@@ -128,6 +129,9 @@ class AppFolderPage {
 
         this.grid.style.setProperty('--content-cols', this.config.columns);
         this.grid.style.setProperty('--content-rows', this.config.rows);
+        // portrait: half the columns, twice the rows, widgets flow in reading order (see app-layout.css)
+        this.grid.style.setProperty('--app-pcols', Math.ceil(this.config.columns / 2));
+        this.grid.style.setProperty('--app-prows', this.config.rows * 2);
         this.grid.style.gap = `${this.config.gap}px`;
         this.grid.style.borderRadius = `${this.config.radius}px`;
         // this.grid.style.aspectRatio = `${(this.config.columns + (this.config.columns - 1) * (this.config.gap / 100)) /
@@ -214,6 +218,14 @@ class AppFolderPage {
         // Render the widget’s DOM and append into the main grid container
         object.attach(this.grid, [row, column], [width, height]);
         this.objects[object.id] = object;
+        const cell = object.container || object.element;
+        if (cell && cell.style) {
+            cell.classList.add('app-cell');
+            cell.style.setProperty('--app-w', String(width));
+            cell.style.setProperty('--app-pw', String(Math.min(width, Math.ceil(this.config.columns / 2))));
+            cell.style.setProperty('--app-h', String(height));
+            cell.style.setProperty('--app-order', String(row * 100 + column));
+        }
 
         // Redraw the placeholders
         this.fillGridWithPlaceholders();
@@ -962,6 +974,7 @@ export class App {
             }
         });
         this.back_button.attach(this.navigation_bar_grid, [2, 1], [1, 1]);
+        this._nameChromeButton(this.back_button, 'back');
         this.back_button.callbacks.get('click').register(this.goBackFolder.bind(this));
         this.back_button.disable({disable_opacity: 0.3, show_lock: false});
 
@@ -976,6 +989,7 @@ export class App {
             }
         });
         this.home_button.attach(this.navigation_bar_grid, [1, 1], [1, 1]);
+        this._nameChromeButton(this.home_button, 'home');
         this.home_button.callbacks.get('click').register(this.goHome.bind(this));
 
         // Create the applications button
@@ -989,6 +1003,7 @@ export class App {
         });
 
         this.applications_button.attach(this.navigation_bar_grid, [3, 1], [1, 1]);
+        this._nameChromeButton(this.applications_button, 'applications');
 
         this.applications_button.disable({disable_opacity: 0.2, show_lock: true});
 
@@ -1045,6 +1060,7 @@ export class App {
         });
 
         this.stop_button.attach(this.lower_right_bar_grid, [1, 5], [1, 1])
+        this._nameChromeButton(this.stop_button, 'stop');
         this.stop_button.callbacks.get('click').register(() => {
             this.terminalError('Stop')
         });
@@ -1059,8 +1075,14 @@ export class App {
         });
 
         this.popup_button.attach(this.lower_right_bar_grid, [1, 4], [1, 1]);
+        this._nameChromeButton(this.popup_button, 'popup');
 
         this.popup_button.disable({disable_opacity: 0.2, show_lock: true});
+        // With a CLI (App.setCLI in Python) this button opens the commands; see setCLI() below
+        this.popup_button.callbacks.get('click').register(() => this.commands.toggle());
+        this.commands = new AppCommandSheet(this.root_container, (data) => {
+            if (this.connected) this.websocket.send({type: 'cli', data});
+        });
 
         this.settings_button = new ButtonWidget('settings_button', {
             config: {
@@ -1072,7 +1094,15 @@ export class App {
         });
 
         this.settings_button.attach(this.lower_right_bar_grid, [1, 3], [1, 1]);
-        this.settings_button.disable({disable_opacity: 0.2, show_lock: true});
+        this._nameChromeButton(this.settings_button, 'settings');
+        this.settings_button.callbacks.get('click').register(this.toggleSettings.bind(this));
+
+        // Portrait or landscape: the stylesheets lay the app out differently
+        const updateOrientation = () => {
+            document.documentElement.classList.toggle('app-portrait', window.innerHeight > window.innerWidth * 1.15);
+        };
+        updateOrientation();
+        window.addEventListener('resize', updateOrientation);
 
         this.addLineToTerminal('Welcome to the BilboLab App!');
     }
@@ -1097,6 +1127,7 @@ export class App {
 
         this.id = message.configuration.id || null;
         const config = message.configuration;
+        this.setCLI(config.cli || null);
 
         if (config.folder) {
             console.log(`Initializing content with folder ${config.folder.id}`);
@@ -1154,7 +1185,9 @@ export class App {
             if (e.target.closest(".sliderWidget") || e.target.closest(".joystickWidget") || e.target.closest(".classicSliderWidget") || e.target.closest(".rotaryDialWidget")) return;
             let currentY = e.changedTouches[0].screenY;
             let deltaY = this.touchStartY - currentY;
-            if (Math.abs(deltaY) > this.swipeThreshold) {
+            const grid = this.current_page && this.current_page.grid;
+            const scrolls = grid && grid.scrollHeight > grid.clientHeight + 2;  // portrait: a long page scrolls
+            if (Math.abs(deltaY) > this.swipeThreshold && !scrolls) {
                 let direction = deltaY > 0 ? "down" : "up";
                 // Increment page by -1 if up and 1 if down
                 this.incrementPage(direction === "up" ? -1 : 1);
@@ -1473,12 +1506,120 @@ export class App {
         this.current_folder = page.folder;
 
         this.updatePageIndicators();
-        this.pathbar_content.textContent = `Path: ${this.current_folder.id}`;
+        this._renderPath();
 
         // Persist active page so it survives page reloads
         if (this.id && page.id) {
             writeToLocalStorage(`${this.id}_active_page`, page.id);
         }
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    /** Gives one of the fixed buttons (home, back, stop, ...) a class name, so a theme can restyle it. */
+    _nameChromeButton(button, name) {
+        const element = button.container || button.element;
+        if (element) element.classList.add('app-chrome-button', `app-chrome-${name}`);
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    /** Shows where we are as crumbs: Home > Robot > Drive. A crumb opens its folder. */
+    _renderPath() {
+        const bar = this.pathbar_content;
+        bar.innerHTML = '';
+        const chain = [];
+        for (let folder = this.current_folder; folder instanceof AppFolder; folder = folder.parent) chain.unshift(folder);
+
+        const label = (folder) => {
+            if (folder === this.root_folder) return 'Home';
+            const name = (folder.config && folder.config.name) || String(folder.id).split('/').pop();
+            return name.charAt(0).toUpperCase() + name.slice(1);
+        };
+        chain.forEach((folder, index) => {
+            if (index > 0) {
+                const separator = document.createElement('span');
+                separator.className = 'app-crumb-separator';
+                separator.textContent = '›';
+                bar.appendChild(separator);
+            }
+            const crumb = document.createElement('span');
+            crumb.className = 'app-crumb';
+            crumb.textContent = label(folder);
+            if (index < chain.length - 1) {
+                crumb.classList.add('is-link');
+                crumb.addEventListener('click', () => this.setFolder(folder));
+            }
+            bar.appendChild(crumb);
+        });
+
+        // the page, when the folder has more than one
+        const pages = this.current_folder ? Object.keys(this.current_folder.pages).length : 0;
+        if (pages > 1 && this.current_page) {
+            const page = document.createElement('span');
+            page.className = 'app-crumb-page';
+            const name = (this.current_page.config && this.current_page.config.name) || '';
+            const given = name && !/^page\d*$/i.test(name) && !/^\d+$/.test(name);
+            page.textContent = given ? name : `Page ${this.current_page.position + 1} of ${pages}`;
+            bar.appendChild(page);
+        }
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    /** A small sheet above the settings button: look of the app, terminal on or off. */
+    toggleSettings() {
+        if (this._settingsSheet) {
+            this._settingsSheet.remove();
+            this._settingsSheet = null;
+            return;
+        }
+        const sheet = document.createElement('div');
+        sheet.className = 'app-settings-sheet';
+
+        const addRow = (title, options, current, onChoose) => {
+            const row = document.createElement('div');
+            row.className = 'app-settings-row';
+            const label = document.createElement('span');
+            label.className = 'app-settings-label';
+            label.textContent = title;
+            row.appendChild(label);
+            const group = document.createElement('div');
+            group.className = 'app-settings-options';
+            for (const [value, text] of options) {
+                const option = document.createElement('button');
+                option.type = 'button';
+                option.textContent = text;
+                option.classList.toggle('is-selected', value === current);
+                option.addEventListener('click', () => {
+                    onChoose(value);
+                    group.querySelectorAll('button').forEach(b => b.classList.toggle('is-selected', b === option));
+                });
+                group.appendChild(option);
+            }
+            row.appendChild(group);
+            sheet.appendChild(row);
+        };
+
+        const root = document.documentElement;
+        const look = root.dataset.theme === 'modern' ? (root.dataset.scheme === 'light' ? 'light' : 'modern') : 'legacy';
+        addRow('Look', [['modern', 'Dark'], ['light', 'Light'], ['legacy', 'Classic']], look, (value) => {
+            if (window.setAppTheme) window.setAppTheme(value);
+            window.dispatchEvent(new Event('resize'));
+        });
+        addRow('Terminal', [['shown', 'Shown'], ['hidden', 'Hidden']],
+            root.classList.contains('app-no-terminal') ? 'hidden' : 'shown', (value) => {
+                root.classList.toggle('app-no-terminal', value === 'hidden');
+                writeToLocalStorage('bilbolab_app_terminal', value);
+                window.dispatchEvent(new Event('resize'));
+            });
+
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'app-settings-close';
+        close.textContent = 'Done';
+        close.addEventListener('click', () => this.toggleSettings());
+        sheet.appendChild(close);
+
+        this.root_container.appendChild(sheet);
+        this._settingsSheet = sheet;
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1711,7 +1852,7 @@ export class App {
             const input = document.createElement('input');
             input.type = 'text';
             input.className = 'terminal-input';
-            input.placeholder = 'Type a message…';
+            input.placeholder = (this.commands && this.commands.available) ? 'Type a command, e.g. status' : 'Type a message…';
 
             // force no autocorrect / no spellcheck / no autocomplete:
             input.setAttribute('autocorrect', 'off');
@@ -1781,8 +1922,33 @@ export class App {
 
     // -----------------------------------------------------------------------------------------------------------------
     onTerminalSend(message) {
-        // This is a stub, you can override it in your app
-        this.addLineToTerminal(`You: ${message}`);
+        // With a CLI the line is a command (Python echoes it and prints the result); without one it is only shown
+        if (this.commands && this.commands.available && this.connected) {
+            this.websocket.send({type: 'cli', data: {kind: 'line', line: message}});
+        } else {
+            this.addLineToTerminal(`You: ${message}`);
+        }
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
+    /** Called from Python (App.setCLI, or when commands change): the command tree, or null for "no CLI". */
+    setCLI(payload) {
+        if (!this.commands) return;
+        this.commands.setCommands(payload);
+        const element = this.popup_button.container || this.popup_button.element;
+        if (this.commands.available) {
+            this.popup_button.enable();
+            if (element) element.classList.add('app-chrome-commands');
+        } else {
+            this.commands.close();
+            this.popup_button.disable({disable_opacity: 0.2, show_lock: true});
+            if (element) element.classList.remove('app-chrome-commands');
+        }
+    }
+
+    /** Called from Python: how a command sent from the command sheet went. */
+    onCliResult(result) {
+        if (this.commands) this.commands.onResult(result);
     }
 
     // -----------------------------------------------------------------------------------------------------------------

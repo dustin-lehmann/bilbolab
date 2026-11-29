@@ -1,0 +1,300 @@
+/* extras.css — styles of the widgets in src/lib/objects/js/extras.js.
+ * Colors use the theme variables (--t-*) and fall back to fixed dark values, so the widgets also work in the
+ * legacy look. */
+
+/* === CONFIRM BUTTON =============================================================================================== */
+.buttonItem.confirmButton.is-armed {
+    outline: 2px solid var(--t-warn, #d9a43a);
+    outline-offset: -2px;
+}
+
+/* a bar that runs down while the button waits for the second click */
+.buttonItem.confirmButton.is-armed::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 100%;
+    background: var(--t-warn, #d9a43a);
+    transform-origin: left;
+    animation: confirm-countdown var(--confirm-time, 3s) linear forwards;
+}
+
+@keyframes confirm-countdown {
+    from {
+        transform: scaleX(1);
+    }
+    to {
+        transform: scaleX(0);
+    }
+}
+
+/* === SPARKLINE NUMBER ============================================================================================= */
+.digitalNumber.sparklineNumber {
+    position: relative;
+    --sparkline-color: var(--t-accent, rgb(91, 155, 220));
+}
+
+.digitalNumber.sparklineNumber > .sparkline {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.digitalNumber.sparklineNumber > .title,
+.digitalNumber.sparklineNumber > .valueContainer {
+    position: relative;
+    z-index: 1;
+}
+
+/* === LOG VIEWER =================================================================================================== */
+.widget.logViewer {
+    display: flex;
+    flex-direction: column;
+    place-items: stretch;
+    align-items: stretch;
+    background: var(--t-tile, #1f2023);
+    color: var(--t-text, #e6e6e6);
+    font-family: var(--t-sans, Arial, sans-serif);
+    font-size: 12px;
+}
+
+.logViewer__bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--t-line, rgba(255, 255, 255, 0.15));
+    min-width: 0;
+}
+
+.logViewer__title {
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--t-muted, #aaa);
+}
+
+.logViewer__levels {
+    display: flex;
+    border: 1px solid var(--t-line-strong, rgba(255, 255, 255, 0.25));
+    border-radius: 5px;
+    overflow: hidden;
+    flex: 0 0 auto;
+}
+
+.logViewer__level {
+    border: 0;
+    background: transparent;
+    color: var(--t-faint, #777);
+    font: 11px var(--t-sans, Arial, sans-serif);
+    padding: 2px 7px;
+    cursor: pointer;
+}
+
+.logViewer__level.is-included {
+    color: var(--t-text, #e6e6e6);
+}
+
+.logViewer__level.is-active {
+    background: var(--t-accent-soft, rgba(91, 155, 220, 0.25));
+}
+
+.logViewer__search {
+    flex: 1 1 60px;
+    min-width: 40px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 4px;
+    border: 1px solid var(--t-line-strong, rgba(255, 255, 255, 0.25));
+    background: var(--t-sunken, #111);
+    color: inherit;
+    font: 12px var(--t-mono, monospace);
+}
+
+.logViewer__search:focus {
+    outline: none;
+    border-color: var(--t-accent, #5b9bdc);
+}
+
+.logViewer__count {
+    font: 11px var(--t-mono, monospace);
+    color: var(--t-muted, #aaa);
+    white-space: nowrap;
+}
+
+.logViewer__clear {
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--t-muted, #aaa);
+    font: 11px var(--t-sans, Arial, sans-serif);
+    padding: 2px 6px;
+    cursor: pointer;
+}
+
+.logViewer__clear:hover {
+    background: rgba(128, 128, 128, 0.2);
+    color: var(--t-text, #fff);
+}
+
+.logViewer__list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px 0;
+    font: 12px/1.5 var(--t-mono, monospace);
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.logViewer__row {
+    display: flex;
+    gap: 8px;
+    padding: 0 8px;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.logViewer__row[hidden] {
+    display: none;
+}
+
+.logViewer__time {
+    color: var(--t-faint, #777);
+    flex: 0 0 auto;
+}
+
+.logViewer__tag {
+    flex: 0 0 8ch;
+    white-space: nowrap;
+    text-transform: uppercase;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    color: var(--t-muted, #aaa);
+}
+
+.logViewer__source {
+    flex: 0 0 auto;
+    color: var(--t-accent, #5b9bdc);
+}
+
+.logViewer__text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.logViewer__row[data-level="debug"] .logViewer__text {
+    color: var(--t-muted, #aaa);
+}
+
+.logViewer__row[data-level="warning"] .logViewer__tag,
+.logViewer__row[data-level="warning"] .logViewer__text {
+    color: var(--t-warn, #d9a43a);
+}
+
+.logViewer__row[data-level="error"] .logViewer__tag,
+.logViewer__row[data-level="error"] .logViewer__text {
+    color: var(--t-crit, #e5534b);
+}
+
+/* === TIMELINE ===================================================================================================== */
+.widget.timeline {
+    display: flex;
+    flex-direction: column;
+    place-items: stretch;
+    align-items: stretch;
+    padding: 6px 10px 4px;
+    background: var(--t-tile, #1f2023);
+    color: var(--t-text, #e6e6e6);
+    font-family: var(--t-sans, Arial, sans-serif);
+}
+
+.timeline__title {
+    flex: 0 0 auto;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--t-muted, #aaa);
+    margin-bottom: 4px;
+}
+
+.timeline__track {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 26px;
+    overflow: hidden;
+    border-left: 1px solid var(--t-line, rgba(255, 255, 255, 0.15));
+    border-right: 2px solid var(--t-accent, #5b9bdc);
+    background: linear-gradient(to right, transparent calc(100% - 1px), var(--t-line, rgba(255, 255, 255, 0.12)) 0) 0 0 / calc(100% / 6) 100%;
+}
+
+.timeline__item {
+    position: absolute;
+    white-space: nowrap;
+    font-size: 11px;
+}
+
+.timeline__item--phase {
+    top: 46%;
+    height: 44%;
+    min-height: 12px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--item-color) 45%, transparent);
+    border-left: 2px solid var(--item-color);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    padding: 0 5px;
+    box-sizing: border-box;
+}
+
+.timeline__item--phase.is-open {
+    border-right: 0;
+    border-radius: 3px 0 0 3px;
+}
+
+.timeline__item--event {
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 2px solid var(--item-color);
+}
+
+.timeline__item--event .timeline__label {
+    position: absolute;
+    top: 0;
+    left: 4px;
+    color: var(--item-color);
+    font-size: 10.5px;
+    line-height: 1.2;
+}
+
+.timeline__axis {
+    position: relative;
+    flex: 0 0 15px;
+    font: 10px var(--t-mono, monospace);
+    color: var(--t-faint, #777);
+}
+
+.timeline__tick {
+    position: absolute;
+    top: 2px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+}
+
+.timeline__tick[data-edge="left"] {
+    transform: none;
+}
+
+.timeline__tick[data-edge="right"] {
+    transform: translateX(-100%);
+}

@@ -285,6 +285,36 @@ export class GUI {
         this.category_bar = document.createElement('aside');
         this.category_bar.id = 'category_bar';
 
+        // Collapse button: shrinks the bar to a rail of icons. While collapsed, hovering the rail shows the full
+        // bar on top of the page, like vertical tabs in a browser. The state is remembered in this browser.
+        const SIDEBAR_KEY = 'bilbolab_gui_sidebar_collapsed';
+        const setSidebarCollapsed = (collapsed) => {
+            document.documentElement.classList.toggle('sidebar-collapsed', collapsed);
+            this.category_bar_toggle.title = collapsed ? 'Keep the sidebar open' : 'Collapse the sidebar to icons';
+            this.category_bar_toggle.setAttribute('aria-pressed', String(collapsed));
+            try {
+                window.localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0');
+            } catch (e) { /* storage unavailable: the state just is not remembered */
+            }
+        };
+        this.category_bar_toggle = document.createElement('button');
+        this.category_bar_toggle.type = 'button';
+        this.category_bar_toggle.id = 'category_bar_toggle';
+        this.category_bar_toggle.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">'
+            + '<rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/>'
+            + '<line x1="6" y1="2.5" x2="6" y2="13.5" stroke="currentColor" stroke-width="1.3"/></svg>';
+        this.category_bar_toggle.addEventListener('click', () => {
+            setSidebarCollapsed(!document.documentElement.classList.contains('sidebar-collapsed'));
+            this.category_bar_toggle.blur();
+        });
+        this.category_bar.appendChild(this.category_bar_toggle);
+        let sidebarCollapsed = false;
+        try {
+            sidebarCollapsed = window.localStorage.getItem(SIDEBAR_KEY) === '1';
+        } catch (e) { /* keep the default */
+        }
+        setSidebarCollapsed(sidebarCollapsed);
+
         // <— instead of a <div class="grid">, make a <ul> for nesting
         this.category_bar_list = document.createElement('ul');
         this.category_bar_list.id = 'category_bar_list';
@@ -943,7 +973,8 @@ export class GUI {
 
         this.popup_terminals[popup_id] = newTerminal;
 
-        newTerminal.setOnScreenHistory(this.terminal.on_screen_history);
+        // start with everything the small terminal currently shows
+        newTerminal.copyOutputFrom(this.terminal);
         newTerminal.history = this.terminal.history;
         newTerminal.setCurrentCommandSet(this.terminal.command_set);
         newTerminal.focusInputField();
@@ -963,11 +994,7 @@ export class GUI {
         });
 
         // attach the keydown listener here, because apparently it does not work from inside the class ...
-        popup._win.addEventListener('keydown', e => {
-            if (e.key === 'Meta') {
-                newTerminal.input_field.focus();
-            }
-        });
+        newTerminal.bindKeys(popup._win);
     }
 
     /* ===============================================================================================================*/
@@ -1743,6 +1770,10 @@ export class GUI {
             // e.preventDefault();
             return;
         }
+
+        // Leave shortcuts alone (Cmd/Ctrl+C to copy a selection, Cmd+R, ...). Without this, copying selected
+        // text was impossible, because a selection leaves the focus on the page body.
+        if (e.metaKey || e.ctrlKey) return;
 
         e.preventDefault();
 

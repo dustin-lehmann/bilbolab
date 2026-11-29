@@ -123,13 +123,13 @@
 .terminal-hint-hover-box {
     position: absolute;
     display: block;
-    width: 200px;
+    width: 280px;
     transform: translateY(-0px);
     opacity: 0;
     transition: opacity 0.2s ease, transform 0.2s ease;
-    height: 120px;
+    min-height: 30px;       /* grows with its content: a description and one line per argument */
     padding: 8px;
-    background-color: rgba(60, 60, 60, 0.8);
+    background-color: rgba(45, 45, 45, 0.96);
     color: white;
     font-size: 8pt;
     font-family: monospace;
@@ -761,8 +761,288 @@
 }
 
 
+/* === DIALOGS (help, command browser) ============================================================================== */
+/* Shown above the whole GUI. Colors fall back to fixed values when no theme defines the --t-* variables. */
+.terminal-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.55);
+    padding: 24px;
+}
 
+.terminal-dialog {
+    display: flex;
+    flex-direction: column;
+    width: min(820px, 100%);
+    max-height: min(82vh, 900px);
+    background: var(--t-panel, #1f2023);
+    color: var(--t-text, #e6e6e6);
+    border: 1px solid var(--t-line-strong, rgba(255, 255, 255, 0.25));
+    border-radius: 8px;
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.5);
+    font-family: var(--t-sans, Arial, sans-serif);
+    font-size: 13px;
+    overflow: hidden;
+}
 
+.terminal-dialog__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--t-line, rgba(255, 255, 255, 0.15));
+    flex: 0 0 auto;
+}
 
+.terminal-dialog__title {
+    font-size: 14px;
+    font-weight: 600;
+}
 
+.terminal-dialog__close {
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--t-muted, #aaa);
+    font-size: 14px;
+    cursor: pointer;
+}
 
+.terminal-dialog__close:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+
+.terminal-dialog__body {
+    padding: 14px;
+    overflow-y: auto;
+    min-height: 0;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.terminal-dialog--help .help-content {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 6px 24px;
+    font-size: 13px;
+    max-height: none;
+    width: auto;
+    padding: 0;
+}
+
+/* --- command browser --- */
+.command-browser {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.command-browser__filter {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--t-line-strong, rgba(255, 255, 255, 0.25));
+    background: var(--t-sunken, #111);
+    color: inherit;
+    font: 13px var(--t-mono, monospace);
+}
+
+.command-browser__filter:focus {
+    outline: none;
+    border-color: var(--t-accent, #5b9bdc);
+}
+
+.command-browser__hint {
+    color: var(--t-muted, #999);
+    font-size: 12px;
+}
+
+.command-browser__tree {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Sets form a tree: the body of a set is indented and carries a guide line on its left */
+.command-browser__set {
+    display: flex;
+    flex-direction: column;
+}
+
+.command-browser__set[hidden],
+.command-browser__command[hidden] {
+    display: none;
+}
+
+.command-browser__set-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 5px 0 4px;
+}
+
+.command-browser__set-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-left: 6px;
+    padding-left: 14px;
+    border-left: 1px solid var(--t-line-strong, rgba(255, 255, 255, 0.2));
+}
+
+.command-browser__set-body > .command-browser__set {
+    margin-top: 4px;
+}
+
+.command-browser__set.is-folded > .command-browser__set-body {
+    display: none;
+}
+
+.command-browser__toggle {
+    width: 14px;
+    height: 14px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+    align-self: center;
+    flex: 0 0 auto;
+}
+
+.command-browser__toggle::before {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 2px;
+    width: 6px;
+    height: 6px;
+    border: solid var(--t-muted, #aaa);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    transition: transform 120ms ease;
+}
+
+.command-browser__set.is-folded > .command-browser__set-head .command-browser__toggle::before {
+    transform: rotate(-45deg);
+    top: 4px;
+    left: 1px;
+}
+
+.command-browser__set-name {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: orange;
+    font: 600 13px var(--t-mono, monospace);
+    cursor: pointer;
+}
+
+.command-browser__set-name:hover {
+    text-decoration: underline;
+}
+
+.command-browser__here {
+    margin-left: auto;
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--t-muted, #999);
+}
+
+.command-browser__command {
+    display: grid;
+    grid-template-columns: minmax(120px, max-content) 1fr;
+    gap: 2px 14px;
+    align-items: baseline;
+    text-align: left;
+    width: 100%;
+    padding: 5px 8px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.command-browser__command:hover,
+.command-browser__command:focus-visible {
+    background: rgba(255, 255, 255, 0.07);
+    outline: none;
+}
+
+.command-browser__command-name {
+    color: cyan;
+    font: 13px var(--t-mono, monospace);
+}
+
+.command-browser__inputs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.command-browser__command .command-browser__desc {
+    grid-column: 2;
+}
+
+.command-browser__desc {
+    color: var(--t-muted, #aaa);
+    font-size: 12px;
+}
+
+.command-browser__empty {
+    color: var(--t-muted, #999);
+    font-size: 12px;
+    padding: 2px 8px;
+}
+
+/* === SELECTING OUTPUT ============================================================================================= */
+.terminal-output,
+.terminal-line {
+    user-select: text;
+    -webkit-user-select: text;
+    cursor: text;
+}
+
+/* === HINTS ROW ==================================================================================================== */
+/* One line, scrolled sideways with the mouse wheel. No scrollbar; a fade marks the side that has more. */
+.terminal .terminal-hints {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    min-width: 0;
+}
+
+.terminal .terminal-hints::-webkit-scrollbar {
+    display: none;
+}
+
+.terminal .terminal-hints > .terminal-hint {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.terminal .terminal-hints[data-overflow-right="true"] {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+
+.terminal .terminal-hints[data-overflow-left="true"] {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+}
+
+.terminal .terminal-hints[data-overflow-left="true"][data-overflow-right="true"] {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+}

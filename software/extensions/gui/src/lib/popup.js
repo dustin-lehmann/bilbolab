@@ -125,12 +125,16 @@ export class Popup {
         const widgetStylesURL = new URL('./styles/widget-styles.css', import.meta.url).href;
         const terminalStylesURL = new URL('./cli_terminal/cli_terminal.css', import.meta.url).href;
         const lineplotStylesURL = new URL('./plot/lineplot/lineplot.css', import.meta.url).href;
+        const layoutStylesURL = new URL('./styles/layout.css', import.meta.url).href;
+        const themeStylesURL = new URL('./styles/theme-modern.css', import.meta.url).href;
+        // The popup window uses the same theme as the window that opened it
+        const theme = document.documentElement.dataset.theme || '';
 
         // Ensure we always write a non-empty title
         const safeTitle = this._title;
 
         return `<!DOCTYPE html>
-<html style="height:100%" lang="en">
+<html style="height:100%" lang="en" data-theme="${theme}" data-scheme="${document.documentElement.dataset.scheme || ''}">
 <head>
   <meta charset="utf-8">
   <title>${safeTitle.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</title>
@@ -138,9 +142,14 @@ export class Popup {
   <link rel="stylesheet" href="${popupCssURL}">
   <link rel="stylesheet" href="${objectsCssURL}">
   <link rel="stylesheet" href="${stylesCssURL}">
+  <link rel="stylesheet" href="${new URL('./styles/containers.css', import.meta.url).href}">
   <link rel="stylesheet" href="${widgetStylesURL}">
   <link rel="stylesheet" href="${terminalStylesURL}">
   <link rel="stylesheet" href="${lineplotStylesURL}"></link>
+  <link rel="stylesheet" href="${layoutStylesURL}">
+  <link rel="stylesheet" href="${new URL('./styles/extras.css', import.meta.url).href}">
+  <link rel="stylesheet" href="${themeStylesURL}">
+  <link rel="stylesheet" href="${new URL('./styles/theme-light.css', import.meta.url).href}">
   <script>
     // Re-apply title when DOM is ready, and notify the opener.
     document.addEventListener('DOMContentLoaded', function () {

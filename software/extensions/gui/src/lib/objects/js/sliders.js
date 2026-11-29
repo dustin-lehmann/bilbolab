@@ -1015,6 +1015,14 @@ export class RotaryDialWidget extends Widget {
 
         // and re-draw whenever the window changes size
         window.addEventListener('resize', onResize);
+
+        // The tile can also change size without the window doing so (a section above it is folded, a stack
+        // redistributes its space). resize() is called by the widget's ResizeObserver in that case.
+        this._resizeCanvas = onResize;
+    }
+
+    resize() {
+        if (this._resizeCanvas) this._resizeCanvas();
     }
 
     updateConfig(data) {

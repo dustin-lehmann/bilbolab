@@ -1015,7 +1015,7 @@ class LinePlotWidget(Widget):
             'arguments': arguments,
             'spread_args': spread_args
         }
-        self.sendWidgetMessage(data)
+        self.sendObjectMessage(data)
 
     def updateXAxis(self):
         self.executePlotFunction(

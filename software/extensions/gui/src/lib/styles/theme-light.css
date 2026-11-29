@@ -1,0 +1,174 @@
+/* theme-light.css
+ *
+ * Light variant of the modern theme, for projectors and bright rooms:  /gui?theme=light
+ *
+ * It is the modern theme with other colors: <html data-theme="modern" data-scheme="light">. Everything in
+ * theme-modern.css still applies; this file only replaces the color tokens and repairs what assumes a dark page.
+ *
+ * Two things work differently from the dark look:
+ *
+ * 1. Text colors that widgets set themselves (white by default, or a color chosen in Python for a dark page) are
+ *    flipped in lightness: white becomes near-black, a light green becomes a dark green. The hue stays.
+ * 2. Widgets that draw on a canvas with their own colors (plots, map, table, state machine) and the terminal
+ *    stay dark, like instrument screens set into a light panel.
+ */
+
+:root[data-theme="modern"][data-scheme="light"] {
+    --t-bg: #eef0f3;
+    --t-panel: #f8f9fa;
+    --t-tile: #ffffff;
+    --t-tile-hover: #f0f3f6;
+    --t-sunken: #f1f3f5;
+    --t-line: rgba(22, 32, 44, 0.12);
+    --t-line-strong: rgba(22, 32, 44, 0.26);
+    --t-text: #1c2228;
+    --t-strong: #0b0f14;
+    --t-muted: #5a6572;
+    --t-faint: #8792a0;
+    --t-accent: #2a6db8;
+    --t-accent-soft: rgba(42, 109, 184, 0.14);
+    --t-ok: #1f8f5f;
+    --t-warn: #a8740a;
+    --t-crit: #c93a32;
+}
+
+/* === 1. Text colors set by the widgets themselves ================================================================= */
+/* invert + hue-rotate flips the lightness of a color and keeps its hue. Applied only to elements that hold
+   nothing but text (and to the logo, which is light on transparent). */
+:root[data-scheme="light"] .buttonItem .buttonLabel,
+:root[data-scheme="light"] .buttonItem .buttonIcon,
+:root[data-scheme="light"] .multiStateButton .state,
+:root[data-scheme="light"] .sliderWidget .sliderTitle,
+:root[data-scheme="light"] .sliderWidget .sliderValue,
+:root[data-scheme="light"] .classicSliderWidget .csValue,
+:root[data-scheme="light"] .msSelectValue,
+:root[data-scheme="light"] .textWidget .textContent,
+:root[data-scheme="light"] .digitalNumber .value,
+:root[data-scheme="light"] .digitalClockWidget .dcValue,
+:root[data-scheme="light"] .rotaryDialWidget .dialWrapper .value,
+:root[data-scheme="light"] .statusWidget .statusName,
+:root[data-scheme="light"] .statusWidget .statusValue,
+:root[data-scheme="light"] .bilbolab_logo,
+:root[data-scheme="light"] .disconnected-logo {
+    filter: invert(1) hue-rotate(180deg);
+}
+
+:root[data-scheme="light"] .sliderWidget .sliderTitle {
+    color: #fff !important;  /* becomes near-black through the filter above */
+}
+
+:root[data-scheme="light"] .msbIndicator {
+    border-color: var(--t-faint);
+}
+
+:root[data-scheme="light"] .msbIndicator.active {
+    background-color: var(--t-text);
+    border-color: var(--t-text);
+}
+
+/* Page tabs are buttons too, but their colors already come from the tokens */
+:root[data-scheme="light"] #page_bar .buttonItem .buttonLabel {
+    filter: none;
+}
+
+:root[data-scheme="light"] .statusWidget .statusValue {
+    color: #c8ccd2 !important;  /* becomes a muted dark grey through the filter above */
+}
+
+/* Tiles that mixed in a dark default color look heavy on white */
+:root[data-scheme="light"] .rotaryDialWidget {
+    background-color: var(--t-tile) !important;
+}
+
+:root[data-scheme="light"] .multiSelectWidget {
+    background-color: color-mix(in srgb, var(--w-color, transparent) 12%, var(--t-tile)) !important;
+}
+
+/* Tinted tiles need a different mix on white, or they look washed out */
+:root[data-scheme="light"] .buttonItem,
+:root[data-scheme="light"] .multiStateButton {
+    background-color: color-mix(in srgb, var(--w-color, transparent) 22%, var(--t-tile)) !important;
+    border-color: color-mix(in srgb, var(--w-color, transparent) 60%, var(--t-line-strong)) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    :root[data-scheme="light"] .buttonItem:hover {
+        background-color: color-mix(in srgb, var(--w-color, transparent) 32%, var(--t-tile)) !important;
+    }
+}
+
+:root[data-scheme="light"] .sliderWidget .sliderFill {
+    opacity: 0.3;
+}
+
+:root[data-scheme="light"] .csHandle {
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--t-line-strong);
+}
+
+:root[data-scheme="light"] .category-button:hover,
+:root[data-scheme="light"] #category_bar_toggle:hover {
+    background: rgba(22, 32, 44, 0.06);
+}
+
+:root[data-scheme="light"] .widget {
+    box-shadow: 0 1px 2px rgba(22, 32, 44, 0.05);
+}
+
+:root[data-scheme="light"] .gui-tooltip {
+    background: #1c2228;
+    color: #f2f4f6;
+    border-color: transparent;
+}
+
+:root[data-scheme="light"] .command-browser__set-name {
+    color: #a65a00;
+}
+
+:root[data-scheme="light"] .command-browser__command-name {
+    color: #0b62a0;
+}
+
+:root[data-scheme="light"] .terminal-dialog-backdrop {
+    background: rgba(22, 32, 44, 0.35);
+}
+
+/* === 2. Dark screens ============================================================================================== */
+/* These draw with their own (light-on-dark) colors. They keep the dark tokens and a dark surface. */
+:root[data-theme="modern"][data-scheme="light"] .terminal,
+:root[data-theme="modern"][data-scheme="light"] .plot-wrapper,
+:root[data-theme="modern"][data-scheme="light"] .map-overall-container,
+:root[data-theme="modern"][data-scheme="light"] .tableWidget,
+:root[data-theme="modern"][data-scheme="light"] .bilbo-mode-widget {
+    --t-bg: #15171a;
+    --t-panel: #1a1d21;
+    --t-tile: #20242a;
+    --t-tile-hover: #272c33;
+    --t-sunken: #111316;
+    --t-line: rgba(255, 255, 255, 0.08);
+    --t-line-strong: rgba(255, 255, 255, 0.16);
+    --t-text: #e4e7eb;
+    --t-strong: #ffffff;
+    --t-muted: #98a0aa;
+    --t-faint: #6a727d;
+    --t-accent: #5b9bdc;
+    --t-accent-soft: rgba(91, 155, 220, 0.16);
+    color: var(--t-text);
+}
+
+:root[data-theme="modern"][data-scheme="light"] .plot-wrapper,
+:root[data-theme="modern"][data-scheme="light"] .map-overall-container,
+:root[data-theme="modern"][data-scheme="light"] .tableWidget,
+:root[data-theme="modern"][data-scheme="light"] .bilbo-mode-widget {
+    background-color: #1a1d21 !important;
+}
+
+:root[data-theme="modern"][data-scheme="light"] .terminal {
+    background: #1a1d21;
+    border-radius: var(--t-radius);
+    padding: 8px;
+}
+
+:root[data-theme="modern"][data-scheme="light"] #popup-root .terminal {
+    padding: 10px;
+}

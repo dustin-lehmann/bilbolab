@@ -694,6 +694,18 @@ export class NetworkIndicator extends Widget {
 
     assignListeners(element) {
         super.assignListeners(element);
+        // the icon is a character: scale it with the cell, like the other indicators
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(() => this.resize()).observe(element);
+        }
+    }
+
+    resize() {
+        const size = Math.min(this.element.clientWidth, this.element.clientHeight);
+        if (size > 0) {
+            this.iconEl.style.fontSize = Math.round(0.6 * size) + 'px';
+            this.crossEl.style.fontSize = Math.round(0.6 * size) + 'px';
+        }
     }
 
     getElement() {
@@ -709,9 +721,6 @@ export class NetworkIndicator extends Widget {
     updateConfig(data) {
         this.configuration = {...this.configuration, ...data};
         this.configureElement();
-    }
-
-    resize() {
     }
 }
 

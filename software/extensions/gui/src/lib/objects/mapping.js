@@ -37,6 +37,8 @@ import {ExperimentDesignerWidget} from "./js/experiment_designer_widget.js";
 
 import {CollapsibleWidget, StackWidget, TabsWidget} from "./js/layout.js";
 
+import {ConfirmButtonWidget, LogViewerWidget, SparklineNumberWidget, TimelineWidget} from "./js/extras.js";
+
 export let OBJECT_MAPPING = {
     'ButtonWidget': ButtonWidget,
     'button': ButtonWidget,
@@ -86,6 +88,10 @@ export let OBJECT_MAPPING = {
     'stack': StackWidget,
     'tabs': TabsWidget,
     'collapsible': CollapsibleWidget,
+    'confirm_button': ConfirmButtonWidget,
+    'sparkline_number': SparklineNumberWidget,
+    'log_viewer': LogViewerWidget,
+    'timeline': TimelineWidget,
 }
 
 /**

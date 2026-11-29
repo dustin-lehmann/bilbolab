@@ -501,7 +501,7 @@ export class InputWidget extends Widget {
             data.inputFieldPosition !== undefined ||
             data.title_position !== undefined
         ) {
-            this.configureElement(this.configuration);
+            this.configureElement(this.element);
         }
 
         if (data.tooltip !== undefined) {
@@ -515,6 +515,11 @@ export class InputWidget extends Widget {
     // InputWidget manages its own tooltip — disable the parent Widget hover tooltip
     // to prevent duplicate tooltips on hover.
     setupHoverTooltip() {}
+
+    /** The input widget has its own tooltip; a right-click shows that one (for three seconds). */
+    showHoverTooltip() {
+        this._showTooltip(null, true);
+    }
 
     resize() {
     }
@@ -815,13 +820,24 @@ export class DigitalClockWidget extends Widget {
     assignListeners(el) {
         super.assignListeners(el);
         window.addEventListener('resize', () => this.resize());
+        // also fit when the widget gets its size later, e.g. when its page is shown for the first time
+        if (typeof ResizeObserver !== 'undefined') {
+            this._resizeObserver = new ResizeObserver(() => this.resize());
+            this._resizeObserver.observe(el);
+        }
     }
 
     /* -------------------------------------------------------------------------------------------------------------- */
     resize() {
-        if (this.value_container) {
-            getFittingFontSizeSingleContainer(this.value_container, 0, 0, 100, 0);
-        }
+        // Measured on the element itself, in its own (monospace) font: the text must fit in width and height.
+        const box = this.value_container, text = this.value;
+        if (!box || !text || !box.clientWidth || !box.clientHeight) return;
+        const reference = 40;
+        box.style.fontSize = reference + 'px';
+        const width = text.scrollWidth, height = text.scrollHeight;
+        if (!width || !height) return;
+        const size = Math.floor(reference * Math.min(0.94 * box.clientWidth / width, 0.8 * box.clientHeight / height));
+        box.style.fontSize = Math.max(8, size) + 'px';
     }
 
     /* -------------------------------------------------------------------------------------------------------------- */

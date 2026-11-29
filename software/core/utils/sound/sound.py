@@ -9,8 +9,25 @@ import pyttsx3
 import asyncio
 import hashlib
 import edge_tts
-from pydub import AudioSegment
-from pydub.generators import Sine
+
+try:
+    from pydub import AudioSegment
+    from pydub.generators import Sine
+except ImportError as _pydub_error:  # e.g. Python 3.13+, where pydub needs the "audioop-lts" package
+    # Sound is optional for everything that only imports this module on the way to something else
+    # (the simulation does). Using a sound function without pydub raises the original error.
+    class _MissingPydub:
+        def __init__(self, error):
+            self._error = error
+
+        def __getattr__(self, name):
+            raise ImportError(f"Sound needs pydub, which could not be imported: {self._error}. "
+                              f"On Python 3.13 or newer: pip install audioop-lts") from self._error
+
+        def __call__(self, *args, **kwargs):
+            self.__getattr__('__call__')
+
+    AudioSegment = Sine = _MissingPydub(_pydub_error)
 import numpy as np
 
 from core.utils.network.network import check_internet

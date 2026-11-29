@@ -22,6 +22,7 @@
     --t-line: rgba(255, 255, 255, 0.08);
     --t-line-strong: rgba(255, 255, 255, 0.16);
     --t-text: #e4e7eb;
+    --t-strong: #ffffff;  /* text that has to stand out: selected tab, active category */
     --t-muted: #98a0aa;
     --t-faint: #6a727d;
     --t-accent: #5b9bdc;
@@ -30,6 +31,7 @@
     --t-warn: #d9a43a;
     --t-crit: #e5534b;
     --t-radius: 6px;
+    --group-border: var(--t-line-strong);  /* border of groups that do not set their own color */
     --t-gap: 4px;
     --t-sans: "IBM Plex Sans", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --t-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
@@ -179,7 +181,7 @@
 :root[data-theme="modern"] .category-button.selected {
     background: var(--t-accent-soft);
     border: 0;
-    color: #fff !important;
+    color: var(--t-strong) !important;
     font-weight: 500;
 }
 
@@ -252,7 +254,7 @@
 }
 
 :root[data-theme="modern"] #page_bar .buttonItem.is-selected {
-    color: #fff !important;
+    color: var(--t-strong) !important;
     font-weight: 500;
     border-bottom-color: var(--t-accent) !important;
 }
@@ -341,6 +343,15 @@
 
 :root[data-theme="modern"] .gui-tooltip {
     font-family: var(--t-sans);
+    font-size: 12px;
+    line-height: 1.4;
+    max-width: 280px;
+    padding: 7px 10px;
+    background: var(--t-tile-hover);
+    color: var(--t-text);
+    border: 1px solid var(--t-line-strong);
+    border-radius: var(--t-radius);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 /* Widgets that sit on a tile. --w-color is the widget's `color` (set by Widget.configureElement) and becomes a tint. */
@@ -763,7 +774,7 @@
 
 :root[data-theme="modern"] .groupContainer .titlebar .gwp-bar .gwp-tab.is-active {
     background: transparent;
-    color: #fff;
+    color: var(--t-strong);
     font-weight: 500;
     border-color: var(--t-accent);
 }
@@ -794,7 +805,7 @@
 :root[data-theme="modern"] .gwp-overflow-btn:hover,
 :root[data-theme="modern"] .gwp-overflow-btn[aria-expanded="true"] {
     background: var(--t-accent-soft);
-    color: #fff;
+    color: var(--t-strong);
 }
 
 :root[data-theme="modern"] .gwp-overflow-menu {
@@ -919,9 +930,15 @@
     border-color: var(--t-line-strong);
 }
 
-:root[data-theme="modern"] .terminal .terminal-input-field {
+/* The input's own text is transparent; what you see is the highlight layer on top of it. Both must use exactly
+   the same font, or the caret (drawn by the input) drifts away from the visible text. */
+:root[data-theme="modern"] .terminal .terminal-input-field,
+:root[data-theme="modern"] .terminal .terminal-input-highlight {
     font-family: var(--t-mono);
     font-size: 12px;
+    letter-spacing: 0;
+    font-variant-ligatures: none;
+    font-weight: 400;
 }
 
 :root[data-theme="modern"] .terminal .terminal-input-stack {
@@ -1000,4 +1017,50 @@
 :root[data-theme="modern"] .rotaryDialWidget .dialWrapper .value {
     font-family: var(--t-mono);
     font-weight: 500;
+}
+
+/* === POPUP WINDOWS ================================================================================================ */
+/* A popup window gets the same data-theme as the window that opened it (see popup.js). */
+:root[data-theme="modern"] #popup-root {
+    background: var(--t-bg);
+    color: var(--t-text);
+    font-family: var(--t-sans);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+}
+
+:root[data-theme="modern"] #popup-root .terminal {
+    padding: 10px;
+}
+
+/* === COLLAPSIBLE CATEGORY BAR ===================================================================================== */
+:root[data-theme="modern"] #category_bar_toggle {
+    color: var(--t-faint);
+}
+
+:root[data-theme="modern"] #category_bar_toggle:hover,
+:root[data-theme="modern"].sidebar-collapsed #category_bar_toggle {
+    color: var(--t-accent);
+}
+
+:root[data-theme="modern"].sidebar-collapsed #category_bar {
+    background-color: var(--t-panel);
+    padding: 10px 6px;
+}
+
+:root[data-theme="modern"].sidebar-collapsed #category_bar:hover,
+:root[data-theme="modern"].sidebar-collapsed #category_bar:focus-within {
+    padding: 10px 8px;
+    border-right-color: var(--t-line-strong);
+}
+
+/* in the rail the icons are the only thing to go by: a bit larger and brighter than in the open bar */
+:root[data-theme="modern"].sidebar-collapsed #category_bar:not(:hover):not(:focus-within) .category-button__icon {
+    font-size: 14px;
+    color: var(--t-muted);
+    opacity: 1;
+}
+
+:root[data-theme="modern"].sidebar-collapsed #category_bar:not(:hover):not(:focus-within) .category-button.selected .category-button__icon {
+    color: var(--t-strong);
 }

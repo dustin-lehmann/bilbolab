@@ -66,8 +66,9 @@ class TerminalCommand {
     parent = null;
 
 
-    constructor(name, inputs = {}, allow_positionals) {
+    constructor(name, inputs = {}, allow_positionals, description = '') {
         this.name = name;
+        this.description = description || '';
         this.inputs = inputs;
         this.allow_positionals = allow_positionals || false;  // if true, allows positional arguments
     }
@@ -77,8 +78,8 @@ class TerminalCommand {
         if (!config || typeof config !== 'object') {
             throw new Error("Invalid config for TerminalCommand");
         }
-        const {name, inputs, allow_positionals} = config;
-        const command = new TerminalCommand(name, {}, allow_positionals);
+        const {name, inputs, allow_positionals, description} = config;
+        const command = new TerminalCommand(name, {}, allow_positionals, description);
         if (inputs && typeof inputs === 'object') {
             for (const key in inputs) {
                 command.inputs[key] = TerminalCommandInput.fromConfig(inputs[key]);
@@ -242,6 +243,7 @@ class TerminalCommandSet {
 
             commandsConfig[cmd.name] = {
                 name: cmd.name,
+                description: cmd.description || '',
                 allow_positionals: !!cmd.allow_positionals,
                 inputs: inputsConfig,
             };
@@ -443,6 +445,22 @@ export class CLI_Terminal extends Widget {
             middle_container.appendChild(this.hints_field);
             this.hints_field.tabIndex = -1;
 
+            // The hints stay on one line. The mouse wheel scrolls the row sideways, and a fade at an edge shows
+            // that there is more in that direction.
+            this.hints_field.addEventListener('wheel', (e) => {
+                const row = this.hints_field;
+                if (row.scrollWidth <= row.clientWidth) return;
+                const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+                row.scrollLeft += delta;
+                e.preventDefault();
+            }, {passive: false});
+            this.hints_field.addEventListener('scroll', () => this._updateHintsOverflow());
+            new ResizeObserver(() => this._updateHintsOverflow()).observe(this.hints_field);
+            new MutationObserver(() => {
+                this.hints_field.scrollLeft = 0;
+                this._updateHintsOverflow();
+            }).observe(this.hints_field, {childList: true});
+
             const button_container = document.createElement('div');
             button_container.classList.add('buttons-container');
             middle_container.appendChild(button_container);
@@ -453,7 +471,6 @@ export class CLI_Terminal extends Widget {
             settingsBtn.addEventListener('click', () => {
                 // Remove the active class from the help overlay
                 this.settings_overlay.classList.toggle('active');
-                this.help_overlay.classList.remove('active');
             });
 
             settingsBtn.tabIndex = -1;
@@ -463,11 +480,8 @@ export class CLI_Terminal extends Widget {
             const helpBtn = document.createElement('button');
             helpBtn.classList.add('toolbar-button', 'help-button');
             helpBtn.textContent = '❔';
-            helpBtn.addEventListener('click', () => {
-                // Remove the active class from the settings overlay
-
-                this._showHelpOverlay();
-            });
+            helpBtn.title = 'Help';
+            helpBtn.addEventListener('click', () => this._showHelpDialog());
             helpBtn.tabIndex = -1;
 
             // — Cancel button —
@@ -499,9 +513,8 @@ export class CLI_Terminal extends Widget {
             const folderBtn = document.createElement('button');
             folderBtn.classList.add('toolbar-button', 'folder-button');
             folderBtn.textContent = '📁';
-            folderBtn.addEventListener('click', () => {
-                this.print("Folder button clicked");
-            });
+            folderBtn.title = 'Browse commands';
+            folderBtn.addEventListener('click', () => this._showCommandBrowser());
             folderBtn.tabIndex = -1;
 
             const trashButton = document.createElement('button');
@@ -581,19 +594,6 @@ export class CLI_Terminal extends Widget {
         this._initializeHintHoverBox();
 
         // === OVERLAYS ====================================================================
-        this.help_overlay = document.createElement('div');
-        this.help_overlay.classList.add('terminal-overlay', 'help-overlay');
-        el.appendChild(this.help_overlay);
-
-        const help_close_button = document.createElement('button');
-        help_close_button.classList.add('terminal-close-button');
-        help_close_button.textContent = '❌';
-        help_close_button.addEventListener('click', () => {
-            this.help_overlay.classList.remove('active');
-        });
-        this.help_overlay.appendChild(help_close_button);
-
-
         this.settings_overlay = document.createElement('div');
         this.settings_overlay.classList.add('terminal-overlay', 'settings-overlay');
         this.settings_overlay.innerHTML = `HALLO`
@@ -608,26 +608,9 @@ export class CLI_Terminal extends Widget {
         this.settings_overlay.appendChild(settings_close_button);
 
 
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                this._hideAllOverlays();
-                this.input_field.focus();
-            }
-        });
+        this.bindKeys(document);
 
         const doc = this.input_field.ownerDocument;
-
-        document.addEventListener('keydown', e => {
-            if (e.key === 'Meta') {
-                const input = this.input_field;
-                if (document.activeElement === input) {
-                    input.blur();      // remove focus if it’s already there
-                } else {
-                    input.focus();     // otherwise, give it focus
-                }
-            }
-        });
-
 
         return el;
     }
@@ -776,6 +759,17 @@ export class CLI_Terminal extends Widget {
         for (const line of this.on_screen_history) {
             this._printUserInput(line.command, line.set);
         }
+        setTimeout(() => this._scrollDown(), 250);
+    }
+
+    /* -------------------------------------------------------------------------------------------------------------- */
+    /** Show what another terminal currently shows: its output lines (inputs and printed text) and its history. */
+    copyOutputFrom(other) {
+        this.output_field.innerHTML = '';
+        for (const line of other.output_field.children) {
+            this.output_field.appendChild(line.cloneNode(true));
+        }
+        this.on_screen_history = other.on_screen_history;
         setTimeout(() => this._scrollDown(), 250);
     }
 
@@ -1218,13 +1212,63 @@ export class CLI_Terminal extends Widget {
     }
 
 
+    /**
+     * Install the terminal's keyboard shortcuts on a document or window. Called for the main window by the
+     * terminal itself; a terminal shown in a popup window is bound to that window by whoever opens it.
+     *
+     *   Esc            close dialogs and overlays, focus the input
+     *   Option (tap)   jump into the input and back out. Only a tap counts: Option held together with another
+     *                  key (Option+↑, Option+G, ...) does nothing here, and Cmd stays free for copy and paste.
+     */
+    bindKeys(target) {
+        let altTap = false;
+        target.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                this._hideAllOverlays();
+                this.input_field.focus();
+            }
+            altTap = e.key === 'Alt' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.shiftKey;
+        });
+        target.addEventListener('mousedown', () => {
+            altTap = false;
+        });
+        target.addEventListener('keyup', (e) => {
+            if (e.key !== 'Alt' || !altTap) return;
+            altTap = false;
+            const input = this.input_field;
+            if (input.ownerDocument.activeElement === input) {
+                input.blur();
+            } else {
+                input.focus();
+            }
+        });
+    }
+
     /* -------------------------------------------------------------------------------------------------------------- */
-    _showHelpOverlay() {
-        // Populate once
-        if (!this.help_overlay.querySelector('.help-content')) {
-            this.help_overlay.insertAdjacentHTML('beforeend', `
+    _updateHintsOverflow() {
+        const row = this.hints_field;
+        if (!row) return;
+        const max = row.scrollWidth - row.clientWidth;
+        row.dataset.overflowLeft = String(row.scrollLeft > 1);
+        row.dataset.overflowRight = String(max - row.scrollLeft > 1);
+    }
+
+    /* -------------------------------------------------------------------------------------------------------------- */
+    /* -------------------------------------------------------------------------------------------------------------- */
+    _helpHTML() {
+        return `
     <div class="help-content">
     
+      <div class="help-section">
+        <h2>Keyboard and Mouse</h2>
+        <p>
+          Tap <kbd>Option</kbd> to jump into the input, tap again to leave it.<br>
+          <kbd>Option</kbd>+click a set in the hints box to enter it.<br>
+          Select text in the output with the mouse and copy it with <kbd>Cmd+C</kbd>.<br>
+          The 📁 button lists every command and set; click one to use it.
+        </p>
+      </div>
+
       <div class="help-section">
         <h2>Entering Commands</h2>
         <p>Type into the input and press <kbd>Enter</kbd> or click <span class="terminal-send-button">➡️</span>.</p>
@@ -1271,9 +1315,9 @@ export class CLI_Terminal extends Widget {
       <div class="help-section">
         <h2>History Navigation</h2>
         <p>
-          <kbd>↑</kbd> browse all commands.<br>
-          <kbd>Alt+↑</kbd> global history (shows path).<br>
-          <kbd>Meta+↑</kbd> local history in this set.<br>
+          <kbd>↑</kbd> history of the current set.<br>
+          <kbd>Shift+↑</kbd> global history (shows the path).<br>
+          <kbd>Option+↑</kbd> all commands.<br>
           While browsing you’ll see <strong>🕒</strong> in the input; hit <kbd>Tab</kbd> or <kbd>Enter</kbd> to accept.<br>
           Press <kbd>Esc</kbd> to exit history mode.
         </p>
@@ -1305,12 +1349,244 @@ export class CLI_Terminal extends Widget {
       </div>
     
     </div>
-            `);
+        `;
+    }
+
+    /* -------------------------------------------------------------------------------------------------------------- */
+    _showHelpDialog() {
+        const content = document.createElement('div');
+        content.innerHTML = this._helpHTML();
+        this._openDialog('Terminal help', content.firstElementChild, 'help');
+    }
+
+    /* -------------------------------------------------------------------------------------------------------------- */
+    /**
+     * Open a dialog above the whole GUI (the terminal itself is too small for help or the command list).
+     * Only one terminal dialog is open at a time; Esc, the close button or a click outside closes it.
+     */
+    _openDialog(title, content, kind = '') {
+        this._closeDialog();
+
+        // the terminal may live in a popup window: the dialog belongs to the window the terminal is in
+        const doc = (this.element && this.element.ownerDocument) || document;
+        const backdrop = document.createElement('div');
+        backdrop.classList.add('terminal-dialog-backdrop');
+        const dialog = document.createElement('div');
+        dialog.classList.add('terminal-dialog');
+        if (kind) dialog.classList.add(`terminal-dialog--${kind}`);
+        dialog.setAttribute('role', 'dialog');
+        dialog.setAttribute('aria-label', title);
+
+        const head = document.createElement('div');
+        head.classList.add('terminal-dialog__head');
+        const titleEl = document.createElement('span');
+        titleEl.classList.add('terminal-dialog__title');
+        titleEl.textContent = title;
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.classList.add('terminal-dialog__close');
+        close.textContent = '✕';
+        close.title = 'Close (Esc)';
+        close.addEventListener('click', () => this._closeDialog());
+        head.append(titleEl, close);
+
+        const body = document.createElement('div');
+        body.classList.add('terminal-dialog__body');
+        body.appendChild(content);
+
+        dialog.append(head, body);
+        backdrop.appendChild(dialog);
+        backdrop.addEventListener('mousedown', (e) => {
+            if (e.target === backdrop) this._closeDialog();
+        });
+        doc.body.appendChild(backdrop);
+        this._dialog = backdrop;
+        return dialog;
+    }
+
+    _closeDialog() {
+        if (this._dialog) {
+            this._dialog.remove();
+            this._dialog = null;
+        }
+    }
+
+    /* -------------------------------------------------------------------------------------------------------------- */
+    /** A clickable list of every command set and command, with a filter. */
+    _showCommandBrowser() {
+        const content = document.createElement('div');
+        content.classList.add('command-browser');
+
+        if (!this.root_command_set) {
+            content.textContent = 'No commands have been registered yet.';
+            this._openDialog('Commands', content, 'commands');
+            return;
         }
 
-        // Toggle overlays
-        this.help_overlay.classList.toggle('active');
-        this.settings_overlay.classList.remove('active');
+        const filter = document.createElement('input');
+        filter.type = 'text';
+        filter.classList.add('command-browser__filter');
+        filter.placeholder = 'Filter commands and sets…';
+        filter.spellcheck = false;
+        const hint = document.createElement('div');
+        hint.classList.add('command-browser__hint');
+        hint.textContent = 'Click a command to write it into the input, with the path from the current set. '
+            + 'Click a set name to go there.';
+        const tree = document.createElement('div');
+        tree.classList.add('command-browser__tree');
+        content.append(filter, hint, tree);
+
+        const pathOf = (set) => (set === this.root_command_set ? '~' : set.getFullPath());
+
+        // Names of the sets from the root down to `set` (the root itself is not part of the list)
+        const chainOf = (set) => {
+            const names = [];
+            for (let s = set; s && s !== this.root_command_set && s instanceof TerminalCommandSet; s = s.parent) {
+                names.unshift(s.name);
+            }
+            return names;
+        };
+        // Tokens to type in the current set to reach `set`: just the set names if it lies below the current
+        // set, otherwise the full path starting at the root (~).
+        const pathFromCurrent = (set) => {
+            const target = chainOf(set);
+            const current = chainOf(this.command_set || this.root_command_set);
+            const below = current.every((name, i) => target[i] === name);
+            return below ? target.slice(current.length) : ['~', ...target];
+        };
+
+        // Sets are shown as a tree: a set's commands and its child sets sit indented below its heading,
+        // and a click on the arrow folds the set.
+        const buildSet = (set) => {
+            const section = document.createElement('div');
+            section.classList.add('command-browser__set');
+            section.dataset.text = pathOf(set).toLowerCase();
+
+            const head = document.createElement('div');
+            head.classList.add('command-browser__set-head');
+            const toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.classList.add('command-browser__toggle');
+            toggle.title = 'Fold or unfold this set';
+            toggle.setAttribute('aria-expanded', 'true');
+            toggle.addEventListener('click', () => {
+                const folded = section.classList.toggle('is-folded');
+                toggle.setAttribute('aria-expanded', String(!folded));
+            });
+            const name = document.createElement('button');
+            name.type = 'button';
+            name.classList.add('command-browser__set-name');
+            name.textContent = set === this.root_command_set ? '~' : set.name;
+            name.title = `Go to ${pathOf(set)}`;
+            name.addEventListener('click', () => {
+                this.setCurrentCommandSet(set);
+                this._closeDialog();
+                this.input_field.focus();
+            });
+            head.append(toggle, name);
+            if (set.description) {
+                const desc = document.createElement('span');
+                desc.classList.add('command-browser__desc');
+                desc.textContent = set.description;
+                head.appendChild(desc);
+            }
+            if (set === this.command_set) {
+                const here = document.createElement('span');
+                here.classList.add('command-browser__here');
+                here.textContent = 'current';
+                head.appendChild(here);
+            }
+            section.appendChild(head);
+
+            const body = document.createElement('div');
+            body.classList.add('command-browser__set-body');
+            section.appendChild(body);
+
+            const commands = Object.values(set.commands || {}).sort((a, b) => a.name.localeCompare(b.name));
+            for (const command of commands) {
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.classList.add('command-browser__command');
+                const inputs = Object.values(command.inputs || {});
+                row.dataset.text = (`${command.name} ${command.description || ''} `
+                    + inputs.map(i => i.name).join(' ')).toLowerCase();
+
+                const cname = document.createElement('span');
+                cname.classList.add('command-browser__command-name');
+                cname.textContent = command.name;
+                row.appendChild(cname);
+
+                const args = document.createElement('span');
+                args.classList.add('command-browser__inputs');
+                for (const input of inputs) {
+                    const badge = document.createElement('span');
+                    badge.classList.add('input-hint', input.optional ? 'optional' : 'required');
+                    const short = input.short_name && input.short_name !== input.name ? `, -${input.short_name}` : '';
+                    badge.textContent = `--${input.name}${short}`;
+                    if (input.description) badge.title = input.description;
+                    args.appendChild(badge);
+                }
+                row.appendChild(args);
+
+                const cdesc = document.createElement('span');
+                cdesc.classList.add('command-browser__desc');
+                cdesc.textContent = command.description || '';
+                row.appendChild(cdesc);
+
+                row.addEventListener('click', () => {
+                    // The terminal stays in its current set; the command is written with the path that leads
+                    // to it from there.
+                    this.input_field.value = `${[...pathFromCurrent(set), command.name].join(' ')} `;
+                    const end = this.input_field.value.length;
+                    this.input_field.setSelectionRange(end, end);
+                    this._updateCommandHints();
+                    this._updateInputField();
+                    this._closeDialog();
+                    this.input_field.focus();
+                });
+                body.appendChild(row);
+            }
+
+            const sets = Object.values(set.sets || {}).sort((a, b) => a.name.localeCompare(b.name));
+            for (const child of sets) body.appendChild(buildSet(child));
+
+            if (commands.length === 0 && sets.length === 0) {
+                const empty = document.createElement('div');
+                empty.classList.add('command-browser__empty');
+                empty.textContent = 'No commands in this set.';
+                body.appendChild(empty);
+            }
+            return section;
+        };
+        const rootSection = buildSet(this.root_command_set);
+        rootSection.classList.add('command-browser__set--root');
+        tree.appendChild(rootSection);
+
+        // A set stays visible if its path matches, or if one of its commands or child sets does.
+        // A matching set shows everything below it.
+        const applyFilter = (section, query, forced) => {
+            const all = forced || !query || section.dataset.text.includes(query);
+            const body = section.querySelector(':scope > .command-browser__set-body');
+            let visible = all;
+            for (const child of body.children) {
+                if (child.classList.contains('command-browser__command')) {
+                    const show = all || child.dataset.text.includes(query);
+                    child.hidden = !show;
+                    visible = visible || show;
+                } else if (child.classList.contains('command-browser__set')) {
+                    visible = applyFilter(child, query, all && !!query) || visible;
+                }
+            }
+            section.hidden = !visible;
+            if (query && visible) section.classList.remove('is-folded');
+            return visible;
+        };
+        filter.addEventListener('input', () => {
+            applyFilter(rootSection, filter.value.trim().toLowerCase(), false);
+        });
+
+        this._openDialog('Commands', content, 'commands');
+        filter.focus();
     }
 
     /* -------------------------------------------------------------------------------------------------------------- */
@@ -1321,7 +1597,7 @@ export class CLI_Terminal extends Widget {
     /* -------------------------------------------------------------------------------------------------------------- */
     _hideAllOverlays() {
         // Hide all overlays if applicable
-        this.help_overlay.classList.remove('active');
+        this._closeDialog();
         this.settings_overlay.classList.remove('active');
     }
 
@@ -1546,7 +1822,7 @@ export class CLI_Terminal extends Widget {
                     return;
                 }
 
-                if (e.metaKey && hint.type === 'set') {
+                if ((e.altKey || e.metaKey) && hint.type === 'set') {
                     let targetSet = null;
 
                     // special names
@@ -1812,9 +2088,7 @@ export class CLI_Terminal extends Widget {
     /* -------------------------------------------------------------------------------------------------------------- */
     _attachHintHoverEvents(hintEl, hintName) {
         hintEl.addEventListener('mouseenter', (e) => {
-            if (this._onHintHover) {
-                this.hint_hover_box.textContent = this._onHintHover(hintName) || 'Hint details...';
-            }
+            this.hint_hover_box.innerHTML = this._onHintHover(hintName);
             this.hint_hover_box.style.display = 'block';
             const rect = e.target.getBoundingClientRect();
             const tooltipHeight = this.hint_hover_box.offsetHeight;
@@ -1870,7 +2144,31 @@ export class CLI_Terminal extends Widget {
 
     /* -------------------------------------------------------------------------------------------------------------- */
     _onHintHover(hintName) {
-        return `Hint details for ${hintName}`
+        // HTML for the hover box of a hint: the description of the command or command set of that name in the
+        // current set, with the arguments of a command and the content of a set
+        const esc = (text) => String(text ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+        const row = (label, text) => `<div class="input-hover-row"><span class="input-hover-label">${esc(label)}</span> ${esc(text)}</div>`;
+        const set = this.command_set;
+        const command = set && set.commands ? set.commands[hintName] : null;
+        const child = set && set.sets ? set.sets[hintName] : null;
+        if (command) {
+            const inputs = Object.values(command.inputs || {}).sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+            const usage = [command.name].concat(inputs.map((i) => i.optional ? `[${i.name}]` : `<${i.name}>`)).join(' ');
+            let html = `<div class="input-hover-title">${esc(usage)}</div>`;
+            html += `<div class="input-hover-row">${esc(command.description || 'no description')}</div>`;
+            for (const i of inputs) {
+                html += row(`${i.name}:`, `${i.type || ''}${i.optional ? ', optional' : ''}${i.description ? ' – ' + i.description : ''}`);
+            }
+            return html;
+        }
+        if (child) {
+            let html = `<div class="input-hover-title">${esc(child.name)} (command set)</div>`;
+            if (child.description) html += `<div class="input-hover-row">${esc(child.description)}</div>`;
+            const names = Object.keys(child.commands || {}).concat(Object.keys(child.sets || {}).map((n) => n + ' …'));
+            if (names.length) html += row('commands:', names.join(', '));
+            return html;
+        }
+        return `<div class="input-hover-title">${esc(hintName)}</div>`;
     }
 
 

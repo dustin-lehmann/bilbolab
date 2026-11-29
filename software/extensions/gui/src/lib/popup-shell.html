@@ -8,10 +8,32 @@
     <link rel="stylesheet" href="./styles/popup.css">
     <link rel="stylesheet" href="./styles/objects.css">
     <link rel="stylesheet" href="./styles/styles.css">
+    <link rel="stylesheet" href="./styles/containers.css">
     <link rel="stylesheet" href="./styles/widget-styles.css">
     <link rel="stylesheet" href="./cli_terminal/cli_terminal.css">
     <link rel="stylesheet" href="./plot/lineplot/lineplot.css">
+    <link rel="stylesheet" href="./styles/layout.css">
+    <link rel="stylesheet" href="./styles/extras.css">
+    <!-- Theme layer, see gui.html. The popup takes the theme of the window that opened it. -->
+    <link rel="stylesheet" href="./styles/theme-modern.css">
+    <link rel="stylesheet" href="./styles/theme-light.css">
     <script>
+        (function () {
+            let theme = 'modern';
+            try {
+                theme = (window.opener && window.opener.document.documentElement.dataset.theme)
+                    || window.localStorage.getItem('bilbolab_gui_theme') || theme;
+            } catch (e) { /* keep the default */ }
+            if (theme === 'light') {  // stored choice: 'light' is the modern theme with other colors
+                theme = 'modern';
+                document.documentElement.dataset.scheme = 'light';
+            }
+            try {
+                const scheme = window.opener && window.opener.document.documentElement.dataset.scheme;
+                if (scheme) document.documentElement.dataset.scheme = scheme;
+            } catch (e) { /* keep what we have */ }
+            document.documentElement.dataset.theme = theme;
+        })();
         (function () {
             const p = new URLSearchParams(location.search);
             const t = p.get('t') && p.get('t').trim() ? p.get('t').trim() : 'Popup';

@@ -14,6 +14,7 @@ from core.utils.uuid_utils import generate_uuid
 from extensions.gui.src.lib.messages import AddMessage, AddMessageData, RemoveMessage, RemoveMessageData
 from extensions.gui.src.lib.utilities import check_for_spaces, split_path, check_id
 from extensions.gui.src.lib.objects import grid
+from extensions.gui.src.lib.objects.bindings import Binding
 from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
@@ -352,6 +353,26 @@ class Widget(GUI_Object):
         )
 
         self.config['dim'] = dim
+
+    # ------------------------------------------------------------------------------------------------------------------
+    def bind(self, target, name: str | None = None, *, direction: str = 'both', rate: float = 10,
+             to_widget=None, to_target=None) -> Binding:
+        """
+        Keep this widget in sync with a value in your program (see bindings.py).
+
+            slider.bind(robot.control, 'max_speed')                   # both ways
+            number.bind(robot.state, 'pitch', direction='to_widget')  # show only
+            number.bind(lambda: battery.voltage())                    # a function as a read-only source
+
+        :param target: an object, a dict, or a function that returns the value
+        :param name: attribute name or dict key (not used with a function)
+        :param direction: 'both', 'to_widget' (show only) or 'to_target' (write only)
+        :param rate: how often the target is checked for changes, in Hz
+        :param to_widget: optional function that converts the target value for the widget
+        :param to_target: optional function that converts the widget value for the target
+        """
+        return Binding(self, target, name, direction=direction, rate=rate, to_widget=to_widget,
+                       to_target=to_target)
 
     # ------------------------------------------------------------------------------------------------------------------
     def onFirstBuilt(self):

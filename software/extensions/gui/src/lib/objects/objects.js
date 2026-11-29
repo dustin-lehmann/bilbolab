@@ -810,7 +810,7 @@ export class Widget extends GUI_Object {
             show_context_menu: true,
             description: 'No description provided.',
             tooltip: null,
-            hover_tooltip_delay: 200,
+            hover_tooltip_delay: 800,   // ms the pointer has to rest on the widget; a right-click shows it at once
             tooltip_position: '', // 'top' | 'bottom'
             tooltip_gap: 8,          // px distance to anchor
             dim: false,
@@ -949,6 +949,9 @@ export class Widget extends GUI_Object {
         element.addEventListener("contextmenu", (ev) => {
             ev.preventDefault();
             ev.stopPropagation();
+            // A right-click shows the widget's explanation immediately, without waiting for the hover delay
+            clearTimeout(this.tooltipShowTimer);
+            this.showHoverTooltip();
             if (this.configuration.show_context_menu) {
                 document.querySelectorAll(".context-menu")
                     .forEach(menuEl => (menuEl.style.display = "none"));
