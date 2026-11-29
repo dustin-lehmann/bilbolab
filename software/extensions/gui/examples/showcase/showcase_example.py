@@ -10,6 +10,7 @@ One page that looks like a small robot cockpit and uses most of the GUI at once:
   display   digital numbers, status list, battery, progress, circle and loading indicators, text
   rich      realtime plot, map with moving agents, table
   feedback  callouts
+  terminal  command sets and commands that drive the same widgets (try the folder button in the terminal)
 
 Everything is simulated: a "robot" drives a circle whose speed follows the Speed slider while the mode is RUNNING.
 
@@ -17,6 +18,7 @@ Run from the `software/` directory:
     python -m extensions.gui.examples.showcase.showcase_example
 """
 
+import functools
 import math
 import time
 
@@ -39,6 +41,7 @@ from extensions.gui.src.lib.objects.python.table import (Table, TableGroup, Text
 from extensions.gui.src.lib.objects.python.text import TextWidget, StatusWidget, StatusWidgetElement
 from extensions.gui.src.lib.objects.python.text_input import InputWidget
 from extensions.gui.src.lib.plot.realtime.rt_plot import RT_Plot_Widget
+from extensions.tools.cli.cli import CLI, CommandSet, Command, CommandArgument
 
 GREEN = [0.15, 0.45, 0.2]
 RED = [0.5, 0.15, 0.15]
@@ -236,7 +239,8 @@ def main():
                       text_color=[0.7, 0.75, 0.8],
                       text='Press Start, then move the Speed slider.\nThe robot on the Map tab follows.\n'
                            'Click a section header to fold it.\nAlt+G shows the grid cells.\n'
-                           'Add ?theme=legacy to the address for the original look.')
+                           'Add ?theme=legacy to the address for the original look.\n'
+                           'The folder button in the terminal lists all commands.')
     right.add(Collapsible('hint_box', title='Try this', child=hint), size=112)
 
     log_text = TextWidget(widget_id='log', text='Log\n(events appear here)', font_size=10, horizontal_alignment='left',
@@ -249,7 +253,7 @@ def main():
     def log(message: str):
         state['log'] = ([f"{time.strftime('%H:%M:%S')}  {message}"] + state['log'])[:14]
         log_text.updateConfig(text='Log\n' + '\n'.join(state['log']))
-        print(f'[showcase] {message}')
+        app.print(f'[showcase] {message}', color=[0.6, 0.85, 0.65])
 
     def set_mode(new_mode: str):
         state['mode'] = new_mode
@@ -299,6 +303,159 @@ def main():
     radius_input.callbacks.value_changed.register(on_radius)
     note_input.callbacks.value_changed.register(lambda value, *a, **kw: log(f'Note: {value}'))
     damping.callbacks.value_changed.register(lambda value, *a, **kw: log(f'Damping: {value}'))
+
+    # =================================================================================================================
+    # Terminal: command sets and commands for the same things
+    # =================================================================================================================
+    sections = {'drive': left.children['drive_box'], 'system': right.children['system_box'],
+                'notifications': right.children['notify_box'], 'hints': right.children['hint_box']}
+    views = {'telemetry': telemetry, 'map': map_widget, 'fleet': table}
+
+    root = CommandSet(name='root', description='Showcase commands')
+
+    def printed(function):
+        """Print what a command returns into the terminal."""
+
+        @functools.wraps(function)
+        def wrapper(*args, **kwargs):
+            result = function(*args, **kwargs)
+            if result:
+                app.print(str(result), color=[0.85, 0.85, 0.9])
+            return result
+
+        return wrapper
+
+    # --- top level ----------------------------------------------------------------------------------------------------
+    def cmd_start():
+        on_start()
+        return 'Controller started'
+
+    def cmd_stop():
+        on_stop()
+        return 'Controller stopped'
+
+    def cmd_pause():
+        set_mode('PAUSED')
+        return 'Controller paused'
+
+    def cmd_status():
+        return (f"mode {state['mode']}, speed {state['speed']:.0f} %, gain {state['gain']:.1f}, "
+                f"radius {float(radius_input.value or 1.0):.2f} m")
+
+    def cmd_notify(message: str, level: str = 'info'):
+        kinds = {'info': CalloutType.INFO, 'warning': CalloutType.WARNING, 'error': CalloutType.ERROR,
+                 'success': CalloutType.SUCCESS}
+        app.callout_handler.add(Callout(content=message, callout_type=kinds.get(level.lower(), CalloutType.INFO),
+                                        timeout=4))
+        return f'Sent {level} notification'
+
+    def cmd_countdown(seconds: int = 5):
+        for remaining in range(max(1, int(seconds)), 0, -1):
+            app.print(f'[showcase] starting in {remaining} s', color=[0.8, 0.8, 0.5])
+            time.sleep(1)
+        on_start()
+        return 'Go'
+
+    root.addCommand(Command(name='start', function=printed(cmd_start), description='Start the controller'))
+    root.addCommand(Command(name='stop', function=printed(cmd_stop), description='Stop the controller'))
+    root.addCommand(Command(name='pause', function=printed(cmd_pause), description='Pause the controller'))
+    root.addCommand(Command(name='status', function=printed(cmd_status), description='Print mode, speed, gain and radius'))
+    root.addCommand(Command(name='notify', function=printed(cmd_notify), description='Show a callout', arguments=[
+        CommandArgument(name='message', type=str, short_name='m', description='Text of the callout'),
+        CommandArgument(name='level', type=str, short_name='l', optional=True, default='info',
+                        description='info, warning, error or success')]))
+    root.addCommand(Command(name='countdown', function=printed(cmd_countdown), execute_in_thread=True,
+                            description='Count down, then start (runs in the background)', arguments=[
+            CommandArgument(name='seconds', type=int, short_name='s', optional=True, default=5,
+                            description='Seconds to count')]))
+
+    # --- drive --------------------------------------------------------------------------------------------------------
+    drive_set = CommandSet(name='drive', description='Speed, gain, track radius and profile')
+
+    def cmd_speed(value: float):
+        value = max(0.0, min(100.0, float(value)))
+        speed.value = value
+        state['speed'] = value
+        return f'Speed set to {value:.0f} %'
+
+    def cmd_gain(value: float):
+        value = max(0.0, min(10.0, float(value)))
+        gain.value = value
+        state['gain'] = value
+        return f'Gain set to {value:.1f}'
+
+    def cmd_radius(value: float):
+        value = float(value)
+        if not 0.3 <= value <= 1.4:
+            return 'Radius must be between 0.3 and 1.4 m'
+        radius_input.value = value
+        on_radius(value)
+        return f'Radius set to {value:.2f} m'
+
+    def cmd_profile(name: str):
+        name = name.lower()
+        if name not in ('normal', 'sport', 'eco'):
+            return 'Profile must be normal, sport or eco'
+        on_profile(name)
+        return f'Profile set to {name}'
+
+    def cmd_limiter(off: bool = False):
+        limiter.value = not off  # the checkbox reports the change itself
+        return f"Speed limiter {'off' if off else 'on'}"
+
+    drive_set.addCommand(Command(name='speed', function=printed(cmd_speed), description='Set the speed (0 to 100 %)',
+                                 arguments=[CommandArgument(name='value', type=float, short_name='v',
+                                                            description='Speed in percent')]))
+    drive_set.addCommand(Command(name='gain', function=printed(cmd_gain), description='Set the controller gain (0 to 10)',
+                                 arguments=[CommandArgument(name='value', type=float, short_name='v',
+                                                            description='Gain')]))
+    drive_set.addCommand(Command(name='radius', function=printed(cmd_radius), description='Set the track radius (0.3 to 1.4 m)',
+                                 arguments=[CommandArgument(name='value', type=float, short_name='v',
+                                                            description='Radius in metres')]))
+    drive_set.addCommand(Command(name='profile', function=printed(cmd_profile), description='Choose normal, sport or eco',
+                                 arguments=[CommandArgument(name='name', type=str, short_name='n',
+                                                            description='Profile name')]))
+    drive_set.addCommand(Command(name='limiter', function=printed(cmd_limiter), description='Speed limiter on (--off: off)',
+                                 arguments=[CommandArgument(name='off', type=bool, is_flag=True, optional=True,
+                                                            default=False, short_name='o',
+                                                            description='Switch the limiter off')]))
+    root.addChild(drive_set)
+
+    # --- view, with a nested set for the foldable sections ------------------------------------------------------------
+    view_set = CommandSet(name='view', description='Tabs and foldable sections')
+
+    def cmd_show(name: str):
+        name = name.lower()
+        if name not in views:
+            return f"Unknown view. Use one of: {', '.join(views)}"
+        tabs.select(views[name])
+        return f'Showing {name}'
+
+    view_set.addCommand(Command(name='show', function=printed(cmd_show), description='Show the telemetry, map or fleet tab',
+                                arguments=[CommandArgument(name='name', type=str, short_name='n',
+                                                           description='telemetry, map or fleet')]))
+
+    section_set = CommandSet(name='section', description='Fold and unfold the sections')
+
+    def fold(name: str, collapsed: bool):
+        name = name.lower()
+        targets = sections if name == 'all' else {name: sections[name]} if name in sections else None
+        if targets is None:
+            return f"Unknown section. Use one of: all, {', '.join(sections)}"
+        for section in targets.values():
+            section.collapse(collapsed)
+        return f"{'Folded' if collapsed else 'Unfolded'} {name}"
+
+    section_arg = [CommandArgument(name='name', type=str, short_name='n',
+                                   description='drive, system, notifications, hints or all')]
+    section_set.addCommand(Command(name='fold', function=printed(lambda name: fold(name, True)), arguments=section_arg,
+                                   description='Fold a section'))
+    section_set.addCommand(Command(name='unfold', function=printed(lambda name: fold(name, False)), arguments=section_arg,
+                                   description='Unfold a section'))
+    view_set.addChild(section_set)
+    root.addChild(view_set)
+
+    app.cli_terminal.setCLI(CLI(id='showcase_cli', root=root, allow_set_change=True))
 
     # --- Start --------------------------------------------------------------------------------------------------------
     app.start()
