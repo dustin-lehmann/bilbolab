@@ -51,6 +51,29 @@ OK = [0.1, 0.7, 0.2]
 WARN = [0.8, 0.7, 0.1]
 BAD = [0.9, 0.15, 0.15]
 
+# Explanations shown when the mouse rests on a widget, or at once on a right-click
+TIPS = {
+    'speed': 'Target speed in percent of the top speed (1 m/s).\nOnly takes effect while the mode is RUNNING.',
+    'gain': 'How quickly the speed follows the target.\nHigher values react faster.',
+    'damping': 'Demo slider. Changes are written to the log.',
+    'profile': 'Driving profile. Shown in the System list.',
+    'limiter': 'When on, the speed is capped at 0.8 m/s,\nwhatever the Speed slider says.',
+    'mode': 'Controller mode. Click to step through\nIDLE, RUNNING and PAUSED.',
+    'start': 'Switch the controller to RUNNING.',
+    'stop': 'Switch the controller back to IDLE.',
+    'offset': 'Turns the heading of the robot away from the\ndriving direction, in degrees (-90 to 90).',
+    'radius': 'Radius of the track in metres.\nAllowed: 0.3 to 1.4. Other values are rejected,\n'
+              'so the track stays inside the map.',
+    'note': 'Free text. Press Enter to write it to the log.',
+    'battery': 'Simulated battery. Drains faster at higher speed.',
+    'lap': 'Progress of the current lap around the track.',
+    'status': 'State of the simulated subsystems.',
+    'n_speed': 'Current speed of the robot.',
+    'n_heading': 'Heading of the robot, -180 to 180 degrees.',
+    'n_rate': 'Yaw rate: speed divided by the track radius.',
+    'n_voltage': 'Battery voltage. Turns red below 15.2 V.',
+}
+
 
 def main():
     host = getHostIP()
@@ -71,17 +94,22 @@ def main():
 
     # --- Drive: sliders, select, checkbox -----------------------------------------------------------------------------
     drive = Grid('drive', rows=7, columns=10, border_width=0)
-    speed = SliderWidget(widget_id='speed', title='Speed', min_value=0, max_value=100, increment=1, value=40,
+    speed = SliderWidget(widget_id='speed', tooltip=TIPS['speed'],
+                         title='Speed', min_value=0, max_value=100, increment=1, value=40,
                          color=[0.3, 0.5, 0.7], continuousUpdates=True)
-    gain = SliderWidget(widget_id='gain', title='Gain', min_value=0, max_value=10, increment=0.1, value=2.5,
+    gain = SliderWidget(widget_id='gain', tooltip=TIPS['gain'],
+                        title='Gain', min_value=0, max_value=10, increment=0.1, value=2.5,
                         color=[0.5, 0.3, 0.6], continuousUpdates=True)
-    damping = ClassicSliderWidget(widget_id='damping', value=30, increment=5, title='Damping:', title_position='left',
+    damping = ClassicSliderWidget(widget_id='damping', tooltip=TIPS['damping'],
+                                  value=30, increment=5, title='Damping:', title_position='left',
                                   valuePosition='right')
-    profile = MultiSelectWidget(widget_id='profile', title='Profile:', title_position='left', value='normal',
+    profile = MultiSelectWidget(widget_id='profile', tooltip=TIPS['profile'],
+                                title='Profile:', title_position='left', value='normal',
                                 options={'normal': {'label': 'Normal', 'color': [0.3, 0.3, 0.4]},
                                          'sport': {'label': 'Sport', 'color': [0.6, 0.3, 0.1]},
                                          'eco': {'label': 'Eco', 'color': [0.1, 0.5, 0.2]}})
-    limiter = CheckboxWidget(widget_id='limiter', title='Speed limiter:', title_position='left', value=True)
+    limiter = CheckboxWidget(widget_id='limiter', tooltip=TIPS['limiter'],
+                             title='Speed limiter:', title_position='left', value=True)
     drive.add(speed, row=1, column=1, width=10, height=2)
     drive.add(gain, row=3, column=1, width=10, height=2)
     drive.add(damping, row=5, column=1, width=10, height=1)
@@ -91,16 +119,19 @@ def main():
 
     # --- Mode and actions: takes the space that is left ---------------------------------------------------------------
     actions = Grid('actions', rows=4, columns=6)
-    mode = MultiStateButton(id='mode', states=['IDLE', 'RUNNING', 'PAUSED'], title='Mode',
+    mode = MultiStateButton(id='mode', tooltip=TIPS['mode'], states=['IDLE', 'RUNNING', 'PAUSED'], title='Mode',
                             color=[AMBER, GREEN, BLUE])
-    start = Button(widget_id='start', text='Start', color=GREEN)
-    stop = Button(widget_id='stop', text='Stop', color=RED)
-    heading_dial = RotaryDialWidget(widget_id='heading_offset', min_value=-90, max_value=90, increment=5, value=0,
+    start = Button(widget_id='start', tooltip=TIPS['start'], text='Start', color=GREEN)
+    stop = Button(widget_id='stop', tooltip=TIPS['stop'], text='Stop', color=RED)
+    heading_dial = RotaryDialWidget(widget_id='heading_offset', tooltip=TIPS['offset'],
+                                    min_value=-90, max_value=90, increment=5, value=0,
                                     continuousUpdates=True, dialColor=[0.4, 0.7, 0.9], dialWidth=6, title='Offset')
-    radius_input = InputWidget(widget_id='radius', title='Radius 0.3–1.4 m:', title_position='left', datatype='float',
+    radius_input = InputWidget(widget_id='radius', tooltip=TIPS['radius'],
+                               title='Radius 0.3–1.4 m:', title_position='left', datatype='float',
                                value=1.0, validator=lambda x: 0.3 <= x <= 1.4, inputFieldWidth='60px',
                                inputFieldPosition='right')
-    note_input = InputWidget(widget_id='note', title='Note:', title_position='left', inputFieldWidth='110px',
+    note_input = InputWidget(widget_id='note', tooltip=TIPS['note'],
+                             title='Note:', title_position='left', inputFieldWidth='110px',
                              inputFieldPosition='right')
     actions.add(mode, row=1, column=1, width=3, height=2)
     actions.add(start, row=1, column=4, width=3, height=1)
@@ -119,13 +150,17 @@ def main():
     # --- Telemetry: numbers on top, plot below ------------------------------------------------------------------------
     telemetry = Stack('telemetry', direction='vertical', gap=6, padding=6)
     numbers = Grid('numbers', rows=1, columns=4, border_width=0)
-    n_speed = DigitalNumberWidget(widget_id='n_speed', title='Speed', value=0, min_value=0, max_value=9,
+    n_speed = DigitalNumberWidget(widget_id='n_speed', tooltip=TIPS['n_speed'],
+                                  title='Speed', value=0, min_value=0, max_value=9,
                                   increment=0.01, unit='m/s', show_unused_digits=False)
-    n_heading = DigitalNumberWidget(widget_id='n_heading', title='Heading', value=0, min_value=-180, max_value=180,
+    n_heading = DigitalNumberWidget(widget_id='n_heading', tooltip=TIPS['n_heading'],
+                                    title='Heading', value=0, min_value=-180, max_value=180,
                                     increment=0.1, unit='deg')
-    n_rate = DigitalNumberWidget(widget_id='n_rate', title='Yaw rate', value=0, min_value=-9, max_value=9,
+    n_rate = DigitalNumberWidget(widget_id='n_rate', tooltip=TIPS['n_rate'],
+                                 title='Yaw rate', value=0, min_value=-9, max_value=9,
                                  increment=0.01, unit='rad/s', show_unused_digits=False)
-    n_voltage = DigitalNumberWidget(widget_id='n_voltage', title='Battery', value=16.4, min_value=0, max_value=20,
+    n_voltage = DigitalNumberWidget(widget_id='n_voltage', tooltip=TIPS['n_voltage'],
+                                    title='Battery', value=16.4, min_value=0, max_value=20,
                                     increment=0.1, unit='V', show_unused_digits=False,
                                     color_ranges=[{'min': 0, 'max': 15.2, 'color': [0.95, 0.4, 0.3]}])
     for i, widget in enumerate([n_speed, n_heading, n_rate, n_voltage]):
@@ -216,17 +251,18 @@ def main():
 
     # --- System: status list, battery, indicators ---------------------------------------------------------------------
     system = Grid('system', rows=6, columns=10, border_width=0)
-    status = StatusWidget(widget_id='status', elements={
+    status = StatusWidget(widget_id='status', tooltip=TIPS['status'], elements={
         'controller': StatusWidgetElement(label='Controller', color=WARN, status='Idle'),
         'imu': StatusWidgetElement(label='IMU', color=OK, status='OK'),
         'tracking': StatusWidgetElement(label='Tracking', color=OK, status='Locked'),
         'profile': StatusWidgetElement(label='Profile', color=[0.5, 0.5, 0.5], status='Normal'),
     })
-    battery = BatteryIndicatorWidget(widget_id='battery', value=0.86, voltage=16.4, show='percentage')
+    battery = BatteryIndicatorWidget(widget_id='battery', tooltip=TIPS['battery'],
+                                     value=0.86, voltage=16.4, show='percentage')
     heartbeat = CircleIndicator(widget_id='heartbeat', color=[0.2, 0.85, 0.3], size=55, blinking=True,
                                 blinking_frequency=1.0)
     spinner = LoadingIndicator(widget_id='spinner', color=[0.5, 0.7, 0.9], speed=1.0, spinning=False)
-    lap = ProgressIndicator(widget_id='lap', value=0.0, title='Lap', label='0%', type='linear',
+    lap = ProgressIndicator(widget_id='lap', tooltip=TIPS['lap'], value=0.0, title='Lap', label='0%', type='linear',
                             direction='horizontal', track_fill_color=[0.3, 0.6, 0.9, 0.8])
     system.add(status, row=1, column=1, width=7, height=4)
     system.add(battery, row=1, column=8, width=3, height=2)
@@ -239,6 +275,7 @@ def main():
                       text_color=[0.7, 0.75, 0.8],
                       text='Press Start, then move the Speed slider.\nThe robot on the Map tab follows.\n'
                            'Click a section header to fold it.\nAlt+G shows the grid cells.\n'
+                           'Rest the mouse on a widget, or right-click it, for an explanation.\n'
                            'Add ?theme=legacy to the address for the original look.\n'
                            'The folder button in the terminal lists all commands.')
     right.add(Collapsible('hint_box', title='Try this', child=hint), size=112)
