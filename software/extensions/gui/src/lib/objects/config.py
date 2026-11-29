@@ -159,7 +159,10 @@ class ConfigBase:
         return len(self.to_dict())
 
     def __contains__(self, key) -> bool:
-        return key in self.field_names() or key in self._extra
+        # An option that is left to the frontend (None) counts as absent, as it was with the old dict configs.
+        if key in self.field_names():
+            return not (key in self._optional and getattr(self, key) is None)
+        return key in self._extra
 
     def __getitem__(self, key: str) -> Any:
         if key in self.field_names():

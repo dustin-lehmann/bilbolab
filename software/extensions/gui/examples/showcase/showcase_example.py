@@ -261,7 +261,7 @@ def main():
         log(f'Mode: {new_mode}')
 
     def on_mode_click(button, *args, **kwargs):
-        states = button.config['states'] if 'states' in button.config else ['IDLE', 'RUNNING', 'PAUSED']
+        states = button.states
         set_mode(states[(states.index(state['mode']) + 1) % len(states)])
 
     def on_start(*args, **kwargs):
