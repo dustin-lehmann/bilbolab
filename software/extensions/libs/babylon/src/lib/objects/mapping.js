@@ -7,6 +7,9 @@ import {ArucoStatic} from "./static/static";
 import {ClusterTool} from "./clustertool/clustertool";
 import {BabylonLaserLine} from "./laser/laser.js";
 import {BabylonCylinder} from "./cylinder/cylinder.js";
+import {BabylonSphere} from "./sphere/sphere.js";
+import {BabylonLedTileFloor} from "./floor/led_tile_floor.js";
+import {BabylonPath3D, BabylonQuadrotor, BabylonRingGate} from "./aerial/aerial.js";
 
 export let BABYLON_OBJECT_MAPPINGS = {
     'bilbo': BabylonBilbo,
@@ -26,4 +29,9 @@ export let BABYLON_OBJECT_MAPPINGS = {
     'clustertool': ClusterTool,
     'laser_line': BabylonLaserLine,
     'cylinder': BabylonCylinder,
+    'sphere': BabylonSphere,
+    'led_tile_floor': BabylonLedTileFloor,
+    'quadrotor': BabylonQuadrotor,
+    'ring_gate': BabylonRingGate,
+    'path3d': BabylonPath3D,
 }

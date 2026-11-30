@@ -1,7 +1,7 @@
 # Tile Viewer
 
 Web-based view + control surface for the IdeenExpo 2026 lighted tile floor
-(`projects/IdeenExpo2026/testbed/tiles/`).
+(`extensions/hardware/led_tiles/`).
 
 The backend is a generic Flask-SocketIO server (`backend/server.py`) that
 wraps any `TileController` instance — it knows nothing about hardware.
@@ -17,7 +17,7 @@ npm install
 npm run build
 
 # 2. Start controller + server
-cd software/projects/IdeenExpo2026/testbed/tiles
+cd software/extensions/hardware/led_tiles
 python run_mock.py
 # -> http://localhost:8530
 ```
@@ -25,7 +25,7 @@ python run_mock.py
 ## Run (live mode, real QuinLED boards)
 
 ```bash
-cd software/projects/IdeenExpo2026/testbed/tiles
+cd software/extensions/hardware/led_tiles
 python run_live.py
 ```
 
@@ -72,8 +72,8 @@ server.run()
   master brightness.
 - **Layouts**: save the currently painted floor as a named YAML file and
   reload it later (panel section "Layouts"). Files live in the `layouts/`
-  directory passed to `TileViewerServer(layouts_dir=...)` — for the
-  IdeenExpo project: `projects/IdeenExpo2026/testbed/tiles/layouts/`.
+  directory passed to `TileViewerServer(layouts_dir=...)`, e.g.
+  `extensions/hardware/led_tiles/layouts/`.
   Loading a layout is undoable.
 - **Blink**: the small bolt button inside each tile flashes that tile
   white five times and restores it — for locating tiles on the real floor.

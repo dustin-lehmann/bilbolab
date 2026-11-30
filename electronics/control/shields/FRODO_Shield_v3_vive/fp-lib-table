@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "TS4231") (type "KiCad") (uri "/Users/lehmann/Seafile/work/projects/exhibitions/IdeenExpo-2026/vive-tracking/bilbo_lighthouse_tracker_v1/lib/TS4231.pretty") (options "") (descr ""))
+)

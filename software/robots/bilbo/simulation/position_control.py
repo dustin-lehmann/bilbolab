@@ -144,6 +144,7 @@ class BILBO_PositionControl:
         self._path_state = PathState.IDLE
         self._progress: float = 0.0
         self._path_max_speed: float = 0.0
+        self._path_start_speed: float | None = None
         self._path_max_spacing: float = 0.0
         self._path_total_length: float = 0.0
         self._next_stop_ptr: int = 0
@@ -248,6 +249,7 @@ class BILBO_PositionControl:
         self._compute_cumulative_distances()
 
         self._path_max_speed = cmd.max_speed if cmd.max_speed > 0 else self.config.max_speed
+        self._path_start_speed = self._path_max_speed
 
         if cmd.max_spacing > 0:
             self._path_max_spacing = cmd.max_spacing
@@ -280,6 +282,17 @@ class BILBO_PositionControl:
                          f"max_speed={self._path_max_speed:.2f}, "
                          f"total_len={self._path_total_length:.2f}")
         return True
+
+    def set_speed_limit(self, speed: float | None):
+        """Runtime speed limit for the running path (None = back to the path's start speed).
+
+        SIMULATION ONLY for now: the firmware fixes the path speed at start_path(); this would need a new
+        position-control register on the robot.
+        """
+        if self._path_start_speed is None:
+            self._path_start_speed = self._path_max_speed
+        limit = self._path_start_speed if speed is None else min(max(0.0, speed), self._path_start_speed)
+        self._path_max_speed = limit
 
     def pause_path(self):
         if self._path_state == PathState.RUNNING:

@@ -2,7 +2,7 @@
 Tile Viewer Server
 
 Generic Flask-SocketIO server that exposes a `TileController` (see
-projects/IdeenExpo2026/testbed/tiles/tile_controller.py) to the web:
+extensions/hardware/led_tiles/tile_controller.py) to the web:
 
 - serves the built Vue frontend (frontend/dist)
 - pushes state updates to all clients (throttled to ~30 fps)
@@ -11,7 +11,7 @@ projects/IdeenExpo2026/testbed/tiles/tile_controller.py) to the web:
 
 The server does not know anything about hardware. Whether the controller
 has a QuinLED driver attached or runs in mock-up mode is decided by the
-caller (see projects/IdeenExpo2026/testbed/tiles/run_mock.py).
+caller (see extensions/hardware/led_tiles/run_mock.py).
 """
 
 from __future__ import annotations

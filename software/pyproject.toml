@@ -16,6 +16,8 @@ dependencies = [
     "scipy~=1.15.2",
     "paramiko~=3.5.0",
     "dacite~=1.9.2",
+    "pyyaml>=6.0",
+    "mido>=1.3",
     "rich~=14.0.0",
     "matplotlib~=3.10.0",
     "websocket-server~=0.6.4",
@@ -61,7 +63,6 @@ include = [
     "robots*",
     "simulation*",
     "research*",
-    "projects*",
 ]
 exclude = [
     "__pycache__",

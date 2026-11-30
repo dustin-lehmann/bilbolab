@@ -1,7 +1,7 @@
 """
 Offline tests for the QuinLED glue layer (no hardware required).
 
-    cd testbed/tiles && python3 -m pytest test_tile_mapping.py -v
+    cd software/extensions/hardware/led_tiles && python3 -m pytest test_tile_mapping.py -v
 
 The end-to-end tests use real QuinLEDDig instances pointed at 127.0.0.1
 (UDP is fire-and-forget) with connect=False, and inspect the boards'

@@ -36,3 +36,5 @@ ipywidgets~=8.1.7
 Flask~=3.1.1
 flask-cors~=6.0.1
 Flask-SocketIO~=5.5.1
+pyyaml>=6.0
+mido>=1.3

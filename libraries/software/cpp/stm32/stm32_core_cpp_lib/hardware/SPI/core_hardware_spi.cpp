@@ -139,7 +139,7 @@
  */
 
 #include "core_hardware_spi.h"
-#include "stm32h7xx_hal.h"
+#include "../../core_includes.h"
 
 static core_hardware_SPI_slave *active_spi_slave = nullptr;
 

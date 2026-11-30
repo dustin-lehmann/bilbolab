@@ -2425,7 +2425,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:dynamixel_voltage"
+	(footprint "dl_logos:dynamixel_voltage"
 		(layer "F.Cu")
 		(uuid "1dda6458-c89e-48f5-9ea9-06ded465d782")
 		(at 147.75 101)
@@ -2453,7 +2453,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:dynamixel_voltage"
+		(property "Footprint" "dl_logos:dynamixel_voltage"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -2867,7 +2867,7 @@
 			(uuid "dedda051-c4ed-487d-ba42-ab22a517deea")
 		)
 	)
-	(footprint "downloaded_parts:SOT95P280X145-5N"
+	(footprint "dl_parts:SOT95P280X145-5N"
 		(layer "F.Cu")
 		(uuid "2284d483-6393-4e1e-bfc2-cb5eaac71a8a")
 		(at 138.8 97.75 90)
@@ -2896,7 +2896,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOT95P280X145-5N"
+		(property "Footprint" "dl_parts:SOT95P280X145-5N"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -3209,7 +3209,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:servo"
+	(footprint "dl_logos:servo"
 		(layer "F.Cu")
 		(uuid "28d83340-97e1-4154-8909-740b36ed0725")
 		(at 124.75 75)
@@ -3237,7 +3237,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:servo"
+		(property "Footprint" "dl_logos:servo"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -4072,7 +4072,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:led"
+	(footprint "dl_logos:led"
 		(layer "F.Cu")
 		(uuid "37781587-5a76-4759-8ad5-200804bc6f7e")
 		(at 105 103.25)
@@ -4100,7 +4100,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:led"
+		(property "Footprint" "dl_logos:led"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -4412,7 +4412,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:sensor_1"
+	(footprint "dl_logos:sensor_1"
 		(layer "F.Cu")
 		(uuid "38a06fc8-de00-4a40-9386-7298fa5e546a")
 		(at 94 93.25)
@@ -4440,7 +4440,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:sensor_1"
+		(property "Footprint" "dl_logos:sensor_1"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -4956,7 +4956,7 @@
 			(uuid "8313e187-c805-4927-8002-313a51839243")
 		)
 	)
-	(footprint "downloaded_parts:SOT95P275X110-5N"
+	(footprint "dl_parts:SOT95P275X110-5N"
 		(layer "F.Cu")
 		(uuid "4d782b57-b150-46c2-b6c7-dc82d5db74e8")
 		(at 134.75 97.75 90)
@@ -4985,7 +4985,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOT95P275X110-5N"
+		(property "Footprint" "dl_parts:SOT95P275X110-5N"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -7989,7 +7989,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:dynamixel"
+	(footprint "dl_logos:dynamixel"
 		(layer "F.Cu")
 		(uuid "8bee3d02-3fe5-4326-a159-4871ddf62fa8")
 		(at 136 84.75)
@@ -8017,7 +8017,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:dynamixel"
+		(property "Footprint" "dl_logos:dynamixel"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -8206,7 +8206,7 @@
 			(uuid "6a55f376-1730-46e7-895e-a4dd94b88457")
 		)
 	)
-	(footprint "descriptors:swd"
+	(footprint "dl_logos:swd"
 		(layer "F.Cu")
 		(uuid "8daf55c3-8147-4e60-8d93-b639220748f6")
 		(at 144.75 110.5 90)
@@ -8234,7 +8234,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:swd"
+		(property "Footprint" "dl_logos:swd"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -8376,7 +8376,7 @@
 			(uuid "6bb7f952-493f-44e2-8321-046507661463")
 		)
 	)
-	(footprint "descriptors:rs485"
+	(footprint "dl_logos:rs485"
 		(layer "F.Cu")
 		(uuid "935406bc-ea31-4900-b998-f0ff98125098")
 		(at 132.25 103.5)
@@ -8404,7 +8404,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:rs485"
+		(property "Footprint" "dl_logos:rs485"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -9975,7 +9975,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:sensor_2"
+	(footprint "dl_logos:sensor_2"
 		(layer "F.Cu")
 		(uuid "ad88e232-459d-407d-a90a-007e418dde76")
 		(at 94 103.25)
@@ -10003,7 +10003,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:sensor_2"
+		(property "Footprint" "dl_logos:sensor_2"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -10413,7 +10413,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:rs485"
+	(footprint "dl_logos:rs485"
 		(layer "F.Cu")
 		(uuid "beb63a02-1dab-48d3-97bd-e109f6f3ed15")
 		(at 140 103.5)
@@ -10441,7 +10441,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:rs485"
+		(property "Footprint" "dl_logos:rs485"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -10641,7 +10641,7 @@
 			(uuid "9ae32cd1-8f8d-4b68-9e9f-32b507c27cc4")
 		)
 	)
-	(footprint "descriptors:led"
+	(footprint "dl_logos:led"
 		(layer "F.Cu")
 		(uuid "c0ce39cf-f42c-451b-9076-cbc41af3bd4d")
 		(at 105 93.25)
@@ -10669,7 +10669,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:led"
+		(property "Footprint" "dl_logos:led"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -11813,7 +11813,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:dynamixel"
+	(footprint "dl_logos:dynamixel"
 		(layer "F.Cu")
 		(uuid "d66f143f-afa4-49af-8cdf-464963cfaca1")
 		(at 136 75)
@@ -11841,7 +11841,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:dynamixel"
+		(property "Footprint" "dl_logos:dynamixel"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -12030,7 +12030,7 @@
 			(uuid "5874c7e6-4185-4144-9389-93c7841d6ee9")
 		)
 	)
-	(footprint "downloaded_parts:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal"
+	(footprint "dl_parts:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal"
 		(layer "F.Cu")
 		(uuid "d9b0e1ca-7d7c-4659-b09e-c6b8fa7ea075")
 		(at 149.25 110.5 90)
@@ -12058,7 +12058,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal"
+		(property "Footprint" "dl_parts:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -13261,7 +13261,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:SOT95P285X140-6N"
+	(footprint "dl_parts:SOT95P285X140-6N"
 		(layer "F.Cu")
 		(uuid "e2279cf2-2b72-4191-9b09-948c05bd6883")
 		(at 102.75 88.75 -90)
@@ -13290,7 +13290,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOT95P285X140-6N"
+		(property "Footprint" "dl_parts:SOT95P285X140-6N"
 			(at 0 0 -90)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -14078,7 +14078,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:SOT95P285X140-6N"
+	(footprint "dl_parts:SOT95P285X140-6N"
 		(layer "F.Cu")
 		(uuid "ec9d30c2-40cf-4524-84f9-219446944b3a")
 		(at 106.7 88.75 -90)
@@ -14107,7 +14107,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOT95P285X140-6N"
+		(property "Footprint" "dl_parts:SOT95P285X140-6N"
 			(at 0 0 -90)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -14751,7 +14751,7 @@
 			(uuid "5641be26-f5e9-482f-8616-297f17f4eae2")
 		)
 	)
-	(footprint "descriptors:twipr_6mm"
+	(footprint "dl_logos:twipr_6mm"
 		(layer "F.Cu")
 		(uuid "f28ed2b3-f7b3-4e2e-a0be-963ddf95b07a")
 		(at 102 79)
@@ -14779,7 +14779,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:twipr_6mm"
+		(property "Footprint" "dl_logos:twipr_6mm"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -15758,7 +15758,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:SOP65P640X120-8N"
+	(footprint "dl_parts:SOP65P640X120-8N"
 		(layer "B.Cu")
 		(uuid "3528b715-d1bd-4bd3-b2e4-20f3bba1fb89")
 		(at 98.1 78.4 180)
@@ -15789,7 +15789,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOP65P640X120-8N"
+		(property "Footprint" "dl_parts:SOP65P640X120-8N"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "B.Fab")

@@ -278,13 +278,15 @@ class BILBO_JoystickManager_CommandSet(CommandSet):
                                                        type=bool,
                                                        description='Unassign all joysticks',
                                                        default=False)
-                                   ])
+                                   ],
+                                   description='Removes the assignment of one joystick or of all joysticks')
 
         super().__init__(name='joysticks', commands=[list_joysticks_command,
                                                       rumble_command,
                                                       assign_command,
                                                       unassign_command],
-                         children=[])
+                         children=[],
+                         description='Joysticks: list, rumble, assign to robots')
 
     def _list_joysticks(self):
         output = ''

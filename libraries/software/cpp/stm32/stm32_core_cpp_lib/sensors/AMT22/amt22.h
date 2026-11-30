@@ -8,7 +8,7 @@
 #ifndef SENSORS_AMT22_AMT22_H_
 #define SENSORS_AMT22_AMT22_H_
 
-#include "stm32h7xx.h"
+#include "../../core_includes.h"
 
 
 typedef struct AMT22_config_t {

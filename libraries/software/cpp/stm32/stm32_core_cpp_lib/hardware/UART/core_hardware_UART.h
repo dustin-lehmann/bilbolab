@@ -43,7 +43,21 @@ typedef struct core_hardware_UART_callbacks_t {
 
 /* =========================================================================== */
 void uartRxCmpltDMA_callback(UART_HandleTypeDef *huart, uint16_t size);
+void uartTxCmplt_callback(UART_HandleTypeDef *huart);
+void uartError_callback(UART_HandleTypeDef *huart);
 extern core_hardware_UART_config core_hardware_uart_std_config;
+
+/* Disable the DMA half-transfer interrupt of the RX channel/stream. Written as a plain
+ * assignment (not |= / &=) to avoid the C++20 volatile compound-assignment warning. */
+static inline void core_hardware_uart_disableHalfTransferIt(DMA_HandleTypeDef *hdma) {
+#if defined(CORE_CONFIG_MCU_STM32H7) || defined(CORE_CONFIG_MCU_STM32F4)
+	DMA_Stream_TypeDef *s = static_cast<DMA_Stream_TypeDef*>(hdma->Instance);
+	s->CR = s->CR & ~(DMA_IT_HT);
+#else
+	DMA_Channel_TypeDef *c = static_cast<DMA_Channel_TypeDef*>(hdma->Instance);
+	c->CCR = c->CCR & ~(DMA_IT_HT);
+#endif
+}
 extern uint8_t num_uarts;
 /* =========================================================================== */
 
@@ -56,6 +70,10 @@ public:
 
 	virtual void rxFunction(uint16_t len) {
 
+	}
+	virtual void txFunction() {
+	}
+	virtual void errorFunction() {
 	}
 
 	virtual UART_HandleTypeDef* get_huart() {
@@ -90,10 +108,9 @@ public:
 			core_ErrorHandler(1);
 		}
 		HAL_UART_RegisterRxEventCallback(this->huart, uartRxCmpltDMA_callback);
-		// __HAL_DMA_DISABLE_IT(this->huart->hdmarx, DMA_IT_HT);
-		// Expanded manually to avoid C++20 volatile compound-assignment warning
-		static_cast<DMA_Stream_TypeDef*>(this->huart->hdmarx->Instance)->CR =
-				static_cast<DMA_Stream_TypeDef*>(this->huart->hdmarx->Instance)->CR & ~(DMA_IT_HT);
+		HAL_UART_RegisterCallback(this->huart, HAL_UART_TX_COMPLETE_CB_ID, uartTxCmplt_callback);
+		HAL_UART_RegisterCallback(this->huart, HAL_UART_ERROR_CB_ID, uartError_callback);
+		core_hardware_uart_disableHalfTransferIt(this->huart->hdmarx);
 
 		this->state = CORE_HARDWARE_UART_STATE_INIT;
 
@@ -133,6 +150,10 @@ public:
 			core_ErrorHandler(5);
 		}
 
+		if (this->txQueueFull()) {
+			this->tx_dropped++;
+			return;
+		}
 		if (this->config.cobs_encode_tx) {
 			uint8_t len_encode = cobsEncode(data, len, this->_tx_buffer.buffer);
 			this->_tx_buffer.buffer[len_encode] = 0x00;
@@ -156,9 +177,34 @@ public:
 			core_ErrorHandler(5);
 		}
 
+		if (this->txQueueFull()) {
+			this->tx_dropped++;
+			return;
+		}
 		this->tx_queue.write(data, (uint8_t) len);
 		this->flushTx();
 	}
+
+	/* ------------------------------------------------------------------------- */
+	/* The ring holds num_buffers - 1 entries, and the slot just read is still being sent by the DMA, so only
+	 * num_buffers - 2 may wait; writing more overwrites unsent data or the buffer under transfer. */
+	bool txQueueFull() {
+		return this->tx_queue.available() >= num_buffers - 2;
+	}
+
+	/* Restarts a transmission that got stuck (gState busy without a completion) and sends what is queued.
+	 * Call it periodically from a task. */
+	void checkTransmit() {
+		if (this->huart->gState != HAL_UART_STATE_READY && this->tx_queue.available() > 0
+				&& HAL_GetTick() - this->_tx_start_tick > 50) {
+			HAL_UART_AbortTransmit(this->huart);
+			this->tx_aborts++;
+		}
+		this->sendNextBuffer();
+	}
+
+	uint32_t tx_dropped = 0;       // messages not sent because the queue was full
+	uint32_t tx_aborts = 0;        // stuck transmissions restarted by checkTransmit()
 
 	/* ------------------------------------------------------------------------- */
 	int8_t available() {
@@ -171,10 +217,7 @@ public:
 		if (this->config.queues) {
 			HAL_UARTEx_ReceiveToIdle_DMA(this->huart,
 					&this->_rx_buffer.buffer[0], size_buffers);
-			// __HAL_DMA_DISABLE_IT(this->huart->hdmarx, DMA_IT_HT);
-			// Expanded manually to avoid C++20 volatile compound-assignment warning
-			static_cast<DMA_Stream_TypeDef*>(this->huart->hdmarx->Instance)->CR =
-				static_cast<DMA_Stream_TypeDef*>(this->huart->hdmarx->Instance)->CR & ~(DMA_IT_HT);
+			core_hardware_uart_disableHalfTransferIt(this->huart->hdmarx);
 		} else {
 			core_ErrorHandler(CORE_ERROR_NOT_IMPLEMENTED);
 		}
@@ -203,6 +246,31 @@ public:
 	}
 
 	/* ------------------------------------------------------------------------- */
+	/* Called from the UART interrupt on a line error (framing, noise, overrun, parity), e.g. when the other
+	 * side reboots and its TX line glitches. For overrun and DMA errors the HAL has aborted the reception;
+	 * without restarting it the UART would stay deaf until the next reset while sending keeps working. */
+	void errorFunction() {
+		this->error_count++;
+		this->last_error = this->huart->ErrorCode;
+		__HAL_UART_CLEAR_FLAG(this->huart, UART_CLEAR_OREF | UART_CLEAR_FEF | UART_CLEAR_NEF | UART_CLEAR_PEF);
+		if (this->huart->RxState == HAL_UART_STATE_READY) {
+			this->startReceiveDMA();
+		}
+	}
+
+	/* Re-arms the reception if it stopped without an error callback (call it periodically as a safeguard). */
+	void checkReceive() {
+		if (this->state == CORE_HARDWARE_UART_STATE_RUN && this->huart->RxState == HAL_UART_STATE_READY) {
+			this->restart_count++;
+			this->startReceiveDMA();
+		}
+	}
+
+	uint32_t error_count = 0;      // line errors since start
+	uint32_t restart_count = 0;    // receptions re-armed by checkReceive()
+	uint32_t last_error = 0;       // HAL_UART_ERROR_* bits of the last error
+
+	/* ------------------------------------------------------------------------- */
 	void registerCallback(core_hardware_UART_CB_ID callback_id,
 			core_utils_Callback<void, void> callback) {
 		if (callback_id == CORE_HARDWARE_UART_CB_RX) {
@@ -228,29 +296,34 @@ private:
 	uint8_t _tx_encode_buf[size_buffers + 10];
 	core_utils_Buffer<size_buffers> _rx_buffer;
 	core_utils_Buffer<size_buffers> _tx_buffer;
+	uint32_t _tx_start_tick = 0;
 
 	/* ------------------------------------------------------------------------- */
+	/* Non-blocking: starts the next queued buffer if the UART is idle; otherwise the
+	 * TX-complete interrupt (txFunction) sends the remaining buffers one after the other. */
 	void flushTx() {
-		while (!(this->huart->gState == HAL_UART_STATE_READY)) {
-
-		}
+		this->sendNextBuffer();
+	}
+	/* ------------------------------------------------------------------------- */
+	void txFunction() {
 		this->sendNextBuffer();
 	}
 
 	/* ------------------------------------------------------------------------- */
+	/* Called from tasks (flushTx) and from the TX-complete interrupt (txFunction): with interrupts off, so that
+	 * the two cannot both take a buffer and start a DMA transfer, which could leave gState busy for good. */
 	void sendNextBuffer() {
-		if (!this->tx_queue.available()) {
-			return;
+		uint32_t primask = __get_PRIMASK();
+		__disable_irq();
+		if (this->tx_queue.available() && this->huart->gState == HAL_UART_STATE_READY) {
+			uint8_t *buffer = NULL;
+			uint8_t len = this->tx_queue.read(&buffer);
+			this->_tx_start_tick = HAL_GetTick();
+			HAL_UART_Transmit_DMA(this->huart, buffer, len);
 		}
-
-		if (this->huart->gState != HAL_UART_STATE_READY) {
-			return;
-		}
-
-		uint8_t *buffer = NULL;
-		uint8_t len = this->tx_queue.read(&buffer);
-		HAL_UART_Transmit_DMA(this->huart, buffer, len);
+		__set_PRIMASK(primask);
 	}
+
 
 }
 ;

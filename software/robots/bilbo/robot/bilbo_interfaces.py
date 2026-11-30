@@ -563,7 +563,8 @@ class BILBO_CLI_CommandSet(CommandSet):
                                                     is_flag=False,
                                                     optional=True,
                                                     default=None)
-                                ], )
+                                ],
+                                description='Speaks the text on the robot')
 
         mode_command = Command(name='mode',
                                function=self.control.setControlMode,
@@ -572,23 +573,26 @@ class BILBO_CLI_CommandSet(CommandSet):
                                    CommandArgument(name='mode',
                                                    type=int,
                                                    short_name='m',
-                                                   description='Mode of control (0:off, 1:direct, 2:torque)',
+                                                   description='0: off, 1: direct, 2: balancing, 3: velocity, 4: position',
                                                    is_flag=False,
                                                    optional=False,
                                                    default=None)
-                               ], )
+                               ],
+                               description='Sets the control mode of the robot')
 
         velocity_command = Command(name='vel',
                                    function=self.control.set_velocity_command,
                                    allow_positionals=True,
                                    arguments=[
                                        CommandArgument(name='v',
-                                                       type=float),
+                                                       type=float,
+                                                       description='Forward velocity'),
                                        CommandArgument(name='psi_dot',
                                                        short_name='p',
-                                                       type=float, )
+                                                       type=float,
+                                                       description='Turn rate')
                                    ],
-                                   )
+                                   description='Sets the forward velocity and turn rate command')
 
         stop_command = Command(name='stop',
                                function=Callback(
@@ -654,8 +658,11 @@ class BILBO_CLI_CommandSet(CommandSet):
                                            function=self.control.setControlMode,
                                            allow_positionals=True,
                                            arguments=[
-                                               CommandArgument(name='mode', type=int, short_name='m'),
-                                           ], )
+                                               CommandArgument(name='mode', type=int, short_name='m',
+                                                               description='0: off, 1: direct, 2: balancing, '
+                                                                           '3: velocity, 4: position'),
+                                           ],
+                                           description='Sets the control mode of the robot')
 
         get_velocity_config_command = Command(name='getVelConfig',
                                               function=self._read_velocity_config,
@@ -669,7 +676,9 @@ class BILBO_CLI_CommandSet(CommandSet):
                                                     CommandArgument(name='I', type=float, optional=True, default=None),
                                                     CommandArgument(name='D', type=float, optional=True, default=None),
                                                 ],
-                                                allow_positionals=False)
+                                                allow_positionals=False,
+                                                description='Sets the gains of the turn-rate PID; '
+                                                            'gains that are not given stay as they are')
 
         set_velocity_forward_pid_command = Command(name='setVelForwardPID',
                                                    function=self.control.set_forward_pid,
@@ -681,8 +690,9 @@ class BILBO_CLI_CommandSet(CommandSet):
                                                        CommandArgument(name='D', type=float, optional=True,
                                                                        default=None),
                                                    ],
-                                                   allow_positionals=False
-                                                   )
+                                                   allow_positionals=False,
+                                                   description='Sets the gains of the forward-velocity PID; '
+                                                               'gains that are not given stay as they are')
 
         # get_position_control_config_command = Command(
         #     name='getPosConfig',
@@ -710,7 +720,7 @@ class BILBO_CLI_CommandSet(CommandSet):
         #     allow_positionals=False
         # )
 
-        control_command_set = CommandSet(name='control', commands=[
+        control_command_set = CommandSet(name='control', description='Control mode and velocity controller gains', commands=[
             set_control_mode_command,
             get_velocity_config_command,
             set_velocity_turn_pid_command,
@@ -722,6 +732,7 @@ class BILBO_CLI_CommandSet(CommandSet):
 
         # --- EXPERIMENT SET ---
         test_trajectory_command = Command(name='random_traj',
+                                          description='Runs a random input trajectory on the robot',
                                           allow_positionals=True,
                                           function=self.experiments.run_random_trajectory,
                                           execute_in_thread=True,
@@ -857,7 +868,8 @@ class BILBO_CLI_CommandSet(CommandSet):
             ])
 
         plot_last_experiment_command = Command(name='plot',
-                                               function=self.experiments.plot_last_experiment)
+                                               function=self.experiments.plot_last_experiment,
+                                               description='Plots the data of the last experiment')
 
         stop_experiment_command = Command(
             name='stop',
@@ -873,6 +885,7 @@ class BILBO_CLI_CommandSet(CommandSet):
             ])
 
         experiment_command_set = CommandSet(name='experiment',
+                                            description='Experiments: test trajectories and learning runs',
                                             commands=[test_trajectory_command,
                                                       plot_last_experiment_command,
                                                       dilc_command,
@@ -884,7 +897,7 @@ class BILBO_CLI_CommandSet(CommandSet):
                                                       test_experiment_command,
                                                       stop_experiment_command])
 
-        navigation_command_set = CommandSet(name='nav')
+        navigation_command_set = CommandSet(name='nav', description='Position control and path following')
 
         # Position mode command
         position_mode_command = Command(
@@ -1074,7 +1087,8 @@ class BILBO_CLI_CommandSet(CommandSet):
                                                            reset_drive_command,
                                                            nudge_command],
 
-                         children=[control_command_set, experiment_command_set, navigation_command_set])
+                         children=[control_command_set, experiment_command_set, navigation_command_set],
+                         description=f"Commands for the robot {self.core.id}")
 
     def _check_stable(self):
         self.core.logger.warning("Stable check is currently not implemented")

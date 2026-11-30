@@ -989,7 +989,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:disp_i2c"
+	(footprint "dl_logos:disp_i2c"
 		(layer "F.Cu")
 		(uuid "090f6a40-2f9d-4eb6-9d6f-e10ca026d0ed")
 		(at 113.75 88.25)
@@ -1017,7 +1017,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:disp_i2c"
+		(property "Footprint" "dl_logos:disp_i2c"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -1781,7 +1781,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:btn3"
+	(footprint "dl_logos:btn3"
 		(layer "F.Cu")
 		(uuid "2276e1e9-1ef4-4fd9-bede-e6a8cd3c4f15")
 		(at 141.25 107.25)
@@ -1809,7 +1809,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:btn3"
+		(property "Footprint" "dl_logos:btn3"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -2616,7 +2616,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:can"
+	(footprint "dl_logos:can"
 		(layer "F.Cu")
 		(uuid "3eae7ca8-1eb9-4028-ad19-a48aeefb54ec")
 		(at 123 97.75)
@@ -2644,7 +2644,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:can"
+		(property "Footprint" "dl_logos:can"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -2771,7 +2771,7 @@
 			(uuid "d71ccef7-265a-4621-a4a2-e6a4e27d2158")
 		)
 	)
-	(footprint "descriptors:can"
+	(footprint "dl_logos:can"
 		(layer "F.Cu")
 		(uuid "4009bdf3-0768-43bd-9a98-7900240444aa")
 		(at 123 107.25)
@@ -2799,7 +2799,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:can"
+		(property "Footprint" "dl_logos:can"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -2926,7 +2926,7 @@
 			(uuid "25bcc52c-7a26-4a35-a8f9-66604e8c724f")
 		)
 	)
-	(footprint "descriptors:i2c"
+	(footprint "dl_logos:i2c"
 		(layer "F.Cu")
 		(uuid "4561bbdd-bbd1-4058-a006-4f82a315a6cf")
 		(at 131.5 107.25)
@@ -2954,7 +2954,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:i2c"
+		(property "Footprint" "dl_logos:i2c"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -3291,7 +3291,7 @@
 			(uuid "5f9c5087-aeae-41db-97be-1dd276294553")
 		)
 	)
-	(footprint "descriptors:btn1"
+	(footprint "dl_logos:btn1"
 		(layer "F.Cu")
 		(uuid "57e43980-2b76-4b3c-9fce-3f3e77b2d1f4")
 		(at 131.5 97.75)
@@ -3319,7 +3319,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:btn1"
+		(property "Footprint" "dl_logos:btn1"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -3451,7 +3451,7 @@
 			(uuid "1a0e7ce6-982c-47cf-b275-7d7a0af03237")
 		)
 	)
-	(footprint "descriptors:swd"
+	(footprint "dl_logos:swd"
 		(layer "F.Cu")
 		(uuid "5b1cde6b-58cd-4a0e-8880-4fc65bc522bf")
 		(at 149 116)
@@ -3479,7 +3479,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:swd"
+		(property "Footprint" "dl_logos:swd"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -5106,7 +5106,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:disp_spi"
+	(footprint "dl_logos:disp_spi"
 		(layer "F.Cu")
 		(uuid "76eedd4d-60c6-48d7-9bf6-3a18a0260ad1")
 		(at 126.5 88.25)
@@ -5134,7 +5134,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:disp_spi"
+		(property "Footprint" "dl_logos:disp_spi"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -5326,7 +5326,7 @@
 			(uuid "69d75fac-0f12-4e81-8674-a20854d41cf5")
 		)
 	)
-	(footprint "descriptors:led"
+	(footprint "dl_logos:led"
 		(layer "F.Cu")
 		(uuid "7f866a84-8c28-4437-b3cf-a5e65e0abff4")
 		(at 115 107.25)
@@ -5354,7 +5354,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:led"
+		(property "Footprint" "dl_logos:led"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -7046,7 +7046,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:speaker"
+	(footprint "dl_logos:speaker"
 		(layer "F.Cu")
 		(uuid "9dda7703-3735-4656-8140-16ccd27ccf85")
 		(at 145 78.75 90)
@@ -7074,7 +7074,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:speaker"
+		(property "Footprint" "dl_logos:speaker"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -7273,7 +7273,7 @@
 			(uuid "2505e302-cb4d-4558-bb84-1c6caae4f027")
 		)
 	)
-	(footprint "descriptors:dynamixel"
+	(footprint "dl_logos:dynamixel"
 		(layer "F.Cu")
 		(uuid "9e212d0a-d2f5-42c5-b719-9aae7799e574")
 		(at 93 75.75)
@@ -7301,7 +7301,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:dynamixel"
+		(property "Footprint" "dl_logos:dynamixel"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -10789,7 +10789,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:bilbo"
+	(footprint "dl_logos:bilbo"
 		(layer "F.Cu")
 		(uuid "bec57c67-3a96-4fd9-94d5-c64e5cab5cbb")
 		(at 119.75 79.75)
@@ -10817,7 +10817,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:bilbo"
+		(property "Footprint" "dl_logos:bilbo"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -11344,7 +11344,7 @@
 			(uuid "aceacc52-55a7-419a-829b-3d0565176b32")
 		)
 	)
-	(footprint "descriptors:i2s"
+	(footprint "dl_logos:i2s"
 		(layer "F.Cu")
 		(uuid "c3719ef4-356f-4f85-8165-e3e5ba28157f")
 		(at 140 88.25)
@@ -11372,7 +11372,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:i2s"
+		(property "Footprint" "dl_logos:i2s"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -11906,7 +11906,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:sensor_2"
+	(footprint "dl_logos:sensor_2"
 		(layer "F.Cu")
 		(uuid "c7273f0c-fec1-4aad-b855-39bd49f73322")
 		(at 104.75 107.25)
@@ -11934,7 +11934,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:sensor_2"
+		(property "Footprint" "dl_logos:sensor_2"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -12137,7 +12137,7 @@
 			(uuid "4ed4175b-e8f0-44f3-9789-87be55b33275")
 		)
 	)
-	(footprint "descriptors:sensor_1"
+	(footprint "dl_logos:sensor_1"
 		(layer "F.Cu")
 		(uuid "c8d83432-770b-4019-a708-0a128f5d0443")
 		(at 104.75 97.75)
@@ -12165,7 +12165,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:sensor_1"
+		(property "Footprint" "dl_logos:sensor_1"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -12362,7 +12362,7 @@
 			(uuid "5d889841-e0a7-49f1-8ef6-31ddeb2096c9")
 		)
 	)
-	(footprint "descriptors:btn2"
+	(footprint "dl_logos:btn2"
 		(layer "F.Cu")
 		(uuid "ca97ea15-3cc7-46b8-9be4-0be85be7f6fe")
 		(at 141.25 97.75)
@@ -12390,7 +12390,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:btn2"
+		(property "Footprint" "dl_logos:btn2"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -12949,7 +12949,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:shieldv2"
+	(footprint "dl_logos:shieldv2"
 		(layer "F.Cu")
 		(uuid "d087a76d-6339-4902-9e87-b842affb0db8")
 		(at 119.25 84)
@@ -12977,7 +12977,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:shieldv2"
+		(property "Footprint" "dl_logos:shieldv2"
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
@@ -13215,7 +13215,7 @@
 			(uuid "f77bfdb1-d61d-4eb7-8373-c45f211c0469")
 		)
 	)
-	(footprint "descriptors:led"
+	(footprint "dl_logos:led"
 		(layer "F.Cu")
 		(uuid "d10e7bb8-a3dc-4cec-9ece-23df3f3bf07b")
 		(at 115 97.75)
@@ -13243,7 +13243,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:led"
+		(property "Footprint" "dl_logos:led"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -13817,7 +13817,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal"
+	(footprint "dl_parts:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal"
 		(layer "F.Cu")
 		(uuid "d9b0e1ca-7d7c-4659-b09e-c6b8fa7ea075")
 		(at 149.5 111.25 90)
@@ -13845,7 +13845,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal"
+		(property "Footprint" "dl_parts:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -14126,7 +14126,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:dynamixel"
+	(footprint "dl_logos:dynamixel"
 		(layer "F.Cu")
 		(uuid "da678791-3ea6-4c98-b5e5-012cf9e3bc34")
 		(at 104.25 75.75)
@@ -14154,7 +14154,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:dynamixel"
+		(property "Footprint" "dl_logos:dynamixel"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -18531,7 +18531,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:SOT95P285X140-6N"
+	(footprint "dl_parts:SOT95P285X140-6N"
 		(layer "B.Cu")
 		(uuid "1fdc9d68-7177-42e8-8b62-534e12eef2d7")
 		(at 117.4 106.2 -90)
@@ -18562,7 +18562,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOT95P285X140-6N"
+		(property "Footprint" "dl_parts:SOT95P285X140-6N"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "B.Fab")
@@ -20061,7 +20061,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:SOT95P280X145-5N"
+	(footprint "dl_parts:SOT95P280X145-5N"
 		(layer "B.Cu")
 		(uuid "36f2d951-be2b-4ec2-ad63-6d4fc510cd12")
 		(at 94.55 84.55 -90)
@@ -20092,7 +20092,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOT95P280X145-5N"
+		(property "Footprint" "dl_parts:SOT95P280X145-5N"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "B.Fab")
@@ -21364,7 +21364,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:SOT95P275X110-5N"
+	(footprint "dl_parts:SOT95P275X110-5N"
 		(layer "B.Cu")
 		(uuid "53c3abc1-14bb-417a-bb6f-45364e22f7ca")
 		(at 90.75 84.55 -90)
@@ -21395,7 +21395,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOT95P275X110-5N"
+		(property "Footprint" "dl_parts:SOT95P275X110-5N"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "B.Fab")
@@ -22377,7 +22377,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:SOT95P285X140-6N"
+	(footprint "dl_parts:SOT95P285X140-6N"
 		(layer "B.Cu")
 		(uuid "5e2a778b-2831-41d9-a25e-6d8397ca6548")
 		(at 112.6 106.2 -90)
@@ -22408,7 +22408,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOT95P285X140-6N"
+		(property "Footprint" "dl_parts:SOT95P285X140-6N"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "B.Fab")
@@ -26978,7 +26978,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:SOIC127P600X175-8N"
+	(footprint "dl_parts:SOIC127P600X175-8N"
 		(layer "B.Cu")
 		(uuid "d4902ae8-57b8-4069-9ded-eca32140a17b")
 		(at 129.888 111.435 180)
@@ -27009,7 +27009,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOIC127P600X175-8N"
+		(property "Footprint" "dl_parts:SOIC127P600X175-8N"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "B.Fab")

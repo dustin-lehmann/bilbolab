@@ -79,7 +79,7 @@ class StandaloneBabylon:
         self._babylon.start()
 
         # Start Vite dev server pointing at the GUI extension directory
-        gui_path = get_absolute_path(os.path.join(os.path.dirname(__file__), '../../gui'))
+        gui_path = get_absolute_path(os.path.join(os.path.dirname(__file__), '../../../gui'))
         self._vite_process = run_vite_app(
             gui_path,
             host=self._host,

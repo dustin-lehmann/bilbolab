@@ -493,6 +493,26 @@ class BILBO_CompleteAgent(BILBO_DynamicAgent):
         self._position_control_was_idle = False
         self.setMode(BILBO_Control_Mode.POSITION)
 
+    def follow_dense_path(self, points: list[list[float]] | np.ndarray, max_speed: float = 0.0,
+                          allow_reverse: bool = False, stop_indices: list[int] | None = None,
+                          timeout: float = 0.0):
+        """Follow an already dense path as-is (no planning, no smoothing).
+
+        Mirrors the real robot's ``set_path`` + ``start_path``: use it when the path comes from an external
+        planner (e.g. a grid planner with walls) and must not be re-smoothed.
+        """
+        self._position_control.reset()
+        self._reset_velocity_pid()
+        pts = [(float(p[0]), float(p[1])) for p in points]
+        if len(pts) < 2:
+            self.logger.error("Need at least 2 path points")
+            return
+        self._position_control.set_path(pts, stop_indices=stop_indices)
+        self._position_control.start_path(PathStartCommand(
+            max_speed=max_speed, allow_reverse=allow_reverse, timeout=timeout))
+        self._position_control_was_idle = False
+        self.setMode(BILBO_Control_Mode.POSITION)
+
     # -- Trajectory playback --
 
     def run_trajectory(self, trajectory, blocking: bool = False):

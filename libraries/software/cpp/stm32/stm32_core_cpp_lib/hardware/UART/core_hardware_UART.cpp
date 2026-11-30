@@ -19,6 +19,22 @@ core_hardware_UART_config core_hardware_uart_std_config = { .mode =
 
 
 /* ============================================================================= */
+void uartTxCmplt_callback(UART_HandleTypeDef *huart) {
+	for (int i = 0; i < num_uarts; i++) {
+		if (!(uarts[i] == NULL) && (uarts[i]->get_huart() == huart)) {
+			uarts[i]->txFunction();
+		}
+	}
+}
+
+void uartError_callback(UART_HandleTypeDef *huart) {
+	for (int i = 0; i < num_uarts; i++) {
+		if (!(uarts[i] == NULL) && (uarts[i]->get_huart() == huart)) {
+			uarts[i]->errorFunction();
+		}
+	}
+}
+
 void uartRxCmpltDMA_callback(UART_HandleTypeDef *huart, uint16_t size) {
 	for (int i = 0; i < num_uarts; i++) {
 		if (!(uarts[i] == NULL) && (uarts[i]->get_huart() == huart)) {
@@ -39,51 +55,62 @@ void UART_Reset(UART_HandleTypeDef *huart)
     __HAL_UART_DISABLE(huart);
 
     // Reset UART peripheral (using the Reset and Clock Control Register)
+#ifdef USART1
     if (huart->Instance == USART1)
     {
         __HAL_RCC_USART1_FORCE_RESET();
         __HAL_RCC_USART1_RELEASE_RESET();
     }
-    else if (huart->Instance == USART2)
+#endif
+#ifdef USART2
+    if (huart->Instance == USART2)
     {
         __HAL_RCC_USART2_FORCE_RESET();
         __HAL_RCC_USART2_RELEASE_RESET();
     }
-    else if (huart->Instance == USART3)
+#endif
+#ifdef USART3
+    if (huart->Instance == USART3)
     {
         __HAL_RCC_USART3_FORCE_RESET();
         __HAL_RCC_USART3_RELEASE_RESET();
     }
-    else if (huart->Instance == UART4)
+#endif
+#ifdef UART4
+    if (huart->Instance == UART4)
     {
         __HAL_RCC_UART4_FORCE_RESET();
         __HAL_RCC_UART4_RELEASE_RESET();
     }
-    else if (huart->Instance == UART5)
+#endif
+#ifdef UART5
+    if (huart->Instance == UART5)
     {
         __HAL_RCC_UART5_FORCE_RESET();
         __HAL_RCC_UART5_RELEASE_RESET();
     }
-    else if (huart->Instance == USART6)
+#endif
+#ifdef USART6
+    if (huart->Instance == USART6)
     {
         __HAL_RCC_USART6_FORCE_RESET();
         __HAL_RCC_USART6_RELEASE_RESET();
     }
-    else if (huart->Instance == UART7)
+#endif
+#ifdef UART7
+    if (huart->Instance == UART7)
     {
         __HAL_RCC_UART7_FORCE_RESET();
         __HAL_RCC_UART7_RELEASE_RESET();
     }
-    else if (huart->Instance == UART8)
+#endif
+#ifdef UART8
+    if (huart->Instance == UART8)
     {
         __HAL_RCC_UART8_FORCE_RESET();
         __HAL_RCC_UART8_RELEASE_RESET();
     }
-    else
-    {
-        // Unknown instance, handle error if needed
-        return;
-    }
+#endif
 
     // Clear all flags in the Status Register
     __HAL_UART_CLEAR_FLAG(huart, UART_FLAG_RXNE | UART_FLAG_TC | UART_FLAG_TXE |

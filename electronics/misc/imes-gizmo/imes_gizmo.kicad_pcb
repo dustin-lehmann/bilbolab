@@ -565,7 +565,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:EG1215AA"
+	(footprint "dl_parts:EG1215AA"
 		(layer "F.Cu")
 		(uuid "13d11396-c738-42ba-8107-541ef260df76")
 		(at 157.1 77.5 90)
@@ -1345,7 +1345,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "ssd1306:SSD1306_OLED-0.91-128x32"
+	(footprint "dl_parts:SSD1306_OLED-0.91-128x32"
 		(layer "F.Cu")
 		(uuid "20075704-8539-4300-995b-b206af9f82f6")
 		(at 158.25 78.16 180)
@@ -3954,7 +3954,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:PTS526SM15SMTR2LFS"
+	(footprint "dl_parts:PTS526SM15SMTR2LFS"
 		(layer "F.Cu")
 		(uuid "5c511a9a-1cce-4e82-8643-404fbb83f79b")
 		(at 81.7 83.3)
@@ -5241,7 +5241,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "downloaded_parts:QFN50P400X400X60-28N-D"
+	(footprint "dl_parts:QFN50P400X400X60-28N-D"
 		(layer "F.Cu")
 		(uuid "722c03a4-81d8-4dee-808a-bd3dfcab9174")
 		(at 112 84.5)
@@ -12201,7 +12201,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:BH67D5"
+	(footprint "dl_parts:BH67D5"
 		(layer "F.Cu")
 		(uuid "ee3485ea-f7ce-4f9d-b490-2f9f07b2a92e")
 		(at 146.3 63 180)
@@ -16953,7 +16953,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "downloaded_parts:M208900505"
+	(footprint "dl_parts:M208900505"
 		(layer "B.Cu")
 		(uuid "d61525d7-4fb5-4053-b8be-1622e92320f8")
 		(at 151 96 90)

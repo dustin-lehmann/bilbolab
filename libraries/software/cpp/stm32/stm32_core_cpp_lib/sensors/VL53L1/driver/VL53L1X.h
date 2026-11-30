@@ -1,5 +1,15 @@
 #pragma once
 
+/* Pololu VL53L1X driver (Arduino) ported to the core library: the I2C bus is a TwoWire
+ * look-alike (core_hardware_i2c_wire.h), millis()/delayMicroseconds() come from utils. */
+#include <stdint.h>
+#include <stddef.h>
+#include "../../../hardware/I2C/core_hardware_i2c_wire.h"
+#include "../../../utils/elapsedMillis.h"
+#include "../../../utils/core_utils_delay.h"
+
+#ifdef HAL_I2C_MODULE_ENABLED
+
 class VL53L1X
 {
   public:
@@ -1392,3 +1402,5 @@ class VL53L1X
     // Convert count rate from fixed point 9.7 format to float
     float countRateFixedToFloat(uint16_t count_rate_fixed) { return (float)count_rate_fixed / (1 << 7); }
 };
+
+#endif /* HAL_I2C_MODULE_ENABLED */

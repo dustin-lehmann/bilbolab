@@ -4486,7 +4486,7 @@
 			(uuid "5f9c5087-aeae-41db-97be-1dd276294553")
 		)
 	)
-	(footprint "descriptors:bilbo"
+	(footprint "dl_logos:bilbo"
 		(layer "F.Cu")
 		(uuid "6b320d6d-9338-4102-8e6b-b6b9bf3fe9e4")
 		(at 158.4 94.4 90)
@@ -4514,7 +4514,7 @@
 				)
 			)
 		)
-		(property "Footprint" "descriptors:bilbo"
+		(property "Footprint" "dl_logos:bilbo"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "F.Fab")

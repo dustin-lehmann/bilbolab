@@ -1673,7 +1673,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:out4"
+	(footprint "dl_logos:out4"
 		(layer "F.Cu")
 		(uuid "0a74ed9c-949f-4f77-b87b-162f7aa0d534")
 		(at 151 71.5 -90)
@@ -3140,7 +3140,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:RS1E260ATTB1"
+	(footprint "dl_parts:RS1E260ATTB1"
 		(layer "F.Cu")
 		(uuid "19742012-322e-48da-82c0-2c7baae5024a")
 		(at 163 75.5 -90)
@@ -3476,7 +3476,7 @@
 			)
 		)
 	)
-	(footprint "Connectors_Wuerth_user:691322110002"
+	(footprint "dl_parts:691322110002"
 		(layer "F.Cu")
 		(uuid "1cabf208-26c1-427c-be35-4f1fbe3dd5e7")
 		(at 148.25 37 -90)
@@ -3881,7 +3881,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:boot"
+	(footprint "dl_logos:boot"
 		(layer "F.Cu")
 		(uuid "250cd842-e1e1-4b9d-b330-15c509649e1b")
 		(at 169.5 26)
@@ -4076,7 +4076,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "Connectors_Wuerth_user:691322110002"
+	(footprint "dl_parts:691322110002"
 		(layer "F.Cu")
 		(uuid "2599524e-f46c-47e9-a6b7-a7435ccc9246")
 		(at 148.2 60 -90)
@@ -4883,7 +4883,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:RS1E260ATTB1"
+	(footprint "dl_parts:RS1E260ATTB1"
 		(layer "F.Cu")
 		(uuid "39676d98-3944-4705-b31e-060cde0cfa3a")
 		(at 170.25 75.5 90)
@@ -5442,7 +5442,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:3557-2"
+	(footprint "dl_parts:3557-2"
 		(layer "F.Cu")
 		(uuid "4071c9c2-3d58-46c3-8328-35cee71b6dbd")
 		(at 186.75 81 180)
@@ -5708,7 +5708,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:MH_noPad_2.5"
+	(footprint "dl_parts:MH_noPad_2.5"
 		(layer "F.Cu")
 		(uuid "424cfaa3-8a5d-4b60-afd7-ce62ea62edb6")
 		(at 216 81)
@@ -5926,7 +5926,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "downloaded_parts:MH_noPad_2.5"
+	(footprint "dl_parts:MH_noPad_2.5"
 		(layer "F.Cu")
 		(uuid "4683f35f-ad15-4b44-8be5-127349f8da58")
 		(at 216 24)
@@ -6041,7 +6041,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "descriptors:minus"
+	(footprint "dl_logos:minus"
 		(layer "F.Cu")
 		(uuid "49fe17a7-d6d8-4105-8d0a-976e9269f7b8")
 		(at 151 64 90)
@@ -6919,7 +6919,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:charger"
+	(footprint "dl_logos:charger"
 		(layer "F.Cu")
 		(uuid "52e56769-e159-4436-b858-02b2ee9167a1")
 		(at 200.75 40.5)
@@ -7524,7 +7524,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:SOT95P280X145-5N"
+	(footprint "dl_parts:SOT95P280X145-5N"
 		(layer "F.Cu")
 		(uuid "5d592930-e339-4e2d-a759-caf86abece38")
 		(at 164.55 59.8)
@@ -7851,7 +7851,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:boot"
+	(footprint "dl_logos:boot"
 		(layer "F.Cu")
 		(uuid "5f3cb2ac-88e4-47de-b9e8-f9a58693b436")
 		(at 162.75 33.5)
@@ -8247,7 +8247,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:AMASS_XT60PW-M"
+	(footprint "dl_parts:AMASS_XT60PW-M"
 		(layer "F.Cu")
 		(uuid "6143e41c-5723-428f-abae-b1bee52afd12")
 		(at 209.5 68.25 -90)
@@ -8495,7 +8495,7 @@
 			)
 		)
 	)
-	(footprint "Connectors_Wuerth_user:691322110002"
+	(footprint "dl_parts:691322110002"
 		(layer "F.Cu")
 		(uuid "68a18baa-3a7a-4a04-9331-9df4d06e31f8")
 		(at 148.2 71.5 -90)
@@ -9101,7 +9101,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:pwr_small"
+	(footprint "dl_logos:pwr_small"
 		(layer "F.Cu")
 		(uuid "6ee11e02-754a-4a2a-b496-31feddea8605")
 		(at 172 34.5 90)
@@ -9656,7 +9656,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:SK6812SIDE"
+	(footprint "dl_parts:SK6812SIDE"
 		(layer "F.Cu")
 		(uuid "76d7ee00-f234-4499-8c82-17a6705d28fd")
 		(at 159.135 20.925 180)
@@ -10437,7 +10437,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:minus"
+	(footprint "dl_logos:minus"
 		(layer "F.Cu")
 		(uuid "7ea19cda-5b91-4c63-83a6-ed4cd6028030")
 		(at 151 75.5 90)
@@ -10515,7 +10515,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "descriptors:out3"
+	(footprint "dl_logos:out3"
 		(layer "F.Cu")
 		(uuid "8056d83a-edf3-4953-be0c-fabbc716759b")
 		(at 151 60 -90)
@@ -11609,7 +11609,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:MH_noPad_2.5"
+	(footprint "dl_parts:MH_noPad_2.5"
 		(layer "F.Cu")
 		(uuid "838ce91a-0fb1-49c4-be07-53deaac2704a")
 		(at 144 81)
@@ -11724,7 +11724,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "descriptors:minus"
+	(footprint "dl_logos:minus"
 		(layer "F.Cu")
 		(uuid "8616ffca-ff7f-4557-af8f-9912659505af")
 		(at 151 52.5 90)
@@ -12003,7 +12003,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:SOP65P640X110-16N"
+	(footprint "dl_parts:SOP65P640X110-16N"
 		(layer "F.Cu")
 		(uuid "874c218a-578e-4a62-a8c1-fe8414dd125f")
 		(at 191.754997 49.129997)
@@ -12429,7 +12429,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:SK6812SIDE"
+	(footprint "dl_parts:SK6812SIDE"
 		(layer "F.Cu")
 		(uuid "90c5c017-ac44-416c-be44-c77075d4cbbe")
 		(at 152.745 20.925 180)
@@ -13471,7 +13471,7 @@
 			)
 		)
 	)
-	(footprint "logos:tub_6"
+	(footprint "dl_logos:tub_6"
 		(layer "F.Cu")
 		(uuid "a917c6d9-225d-4c90-bf25-fe8eff8abd3f")
 		(at 158.5 66)
@@ -13828,7 +13828,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "descriptors:i2c"
+	(footprint "dl_logos:i2c"
 		(layer "F.Cu")
 		(uuid "a9e6a386-7059-4bc3-8e6c-48c62eeffdbd")
 		(at 154.25 24.25)
@@ -13951,7 +13951,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "descriptors:out1"
+	(footprint "dl_logos:out1"
 		(layer "F.Cu")
 		(uuid "ab8a2b14-3981-483d-9180-b8f6d99dc740")
 		(at 151 37 -90)
@@ -14854,7 +14854,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:minus"
+	(footprint "dl_logos:minus"
 		(layer "F.Cu")
 		(uuid "bb821d56-c1c4-421b-ba63-54caee419a27")
 		(at 151 41 90)
@@ -15133,7 +15133,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:plus"
+	(footprint "dl_logos:plus"
 		(layer "F.Cu")
 		(uuid "bf0b6454-2ea7-4dc4-9c51-ea48179c6e46")
 		(at 151 33)
@@ -15213,7 +15213,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "descriptors:plus"
+	(footprint "dl_logos:plus"
 		(layer "F.Cu")
 		(uuid "bf2aef4f-df8d-43be-8f9d-2efb1895eb19")
 		(at 151 44.5)
@@ -15597,7 +15597,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:RS1E260ATTB1"
+	(footprint "dl_parts:RS1E260ATTB1"
 		(layer "F.Cu")
 		(uuid "c3af0ef3-233c-4329-887e-c23d7e578753")
 		(at 163 81 -90)
@@ -16237,7 +16237,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:MH_noPad_2.5"
+	(footprint "dl_parts:MH_noPad_2.5"
 		(layer "F.Cu")
 		(uuid "c8e11e90-dcad-44b7-8114-96261b393277")
 		(at 144 24)
@@ -16553,7 +16553,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:s_small"
+	(footprint "dl_logos:s_small"
 		(layer "F.Cu")
 		(uuid "ccbe222e-f9ae-4fd7-a8bf-70d70a49dd4e")
 		(at 176.25 34.5 90)
@@ -16663,7 +16663,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "Connectors_Wuerth_user:691322110002"
+	(footprint "dl_parts:691322110002"
 		(layer "F.Cu")
 		(uuid "cde2b836-1c09-4f98-bdc2-970ba5cb08aa")
 		(at 148.2 48.5 -90)
@@ -16867,7 +16867,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:plus"
+	(footprint "dl_logos:plus"
 		(layer "F.Cu")
 		(uuid "d0341756-1802-4949-ab69-89e3b753e73d")
 		(at 151 56)
@@ -16947,7 +16947,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "descriptors:out2"
+	(footprint "dl_logos:out2"
 		(layer "F.Cu")
 		(uuid "d4022acc-fb1b-42f3-b614-2eec08071408")
 		(at 151 48.5 -90)
@@ -17524,7 +17524,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:plus"
+	(footprint "dl_logos:plus"
 		(layer "F.Cu")
 		(uuid "e2b81648-86ba-4db4-96ae-f9a06559cf25")
 		(at 151 67.5)
@@ -18631,7 +18631,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:AMASS_XT60IPW-M_1x03_P7.20mm_Horizontal"
+	(footprint "dl_parts:AMASS_XT60IPW-M_1x03_P7.20mm_Horizontal"
 		(layer "F.Cu")
 		(uuid "ec9d2241-3a68-4026-9350-bf727c8125f6")
 		(at 196.9 36.65)
@@ -19171,7 +19171,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:EVQPUA02K"
+	(footprint "dl_parts:EVQPUA02K"
 		(layer "F.Cu")
 		(uuid "f49add6f-64fe-4b63-ab23-b9a962e935fb")
 		(at 169.475 21.725 180)
@@ -20575,7 +20575,7 @@
 			)
 		)
 	)
-	(footprint "descriptors:sw"
+	(footprint "dl_logos:sw"
 		(layer "F.Cu")
 		(uuid "fbb6b690-f494-4f5e-b768-ab021ae9dd51")
 		(at 211.85 37.9 -90)
@@ -20713,7 +20713,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(footprint "downloaded_parts:RS1E260ATTB1"
+	(footprint "dl_parts:RS1E260ATTB1"
 		(layer "F.Cu")
 		(uuid "fff087fd-0b35-41ab-9ab9-86ac823dfc27")
 		(at 170.25 81 90)
@@ -21964,7 +21964,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:RS1E260ATTB1"
+	(footprint "dl_parts:RS1E260ATTB1"
 		(layer "B.Cu")
 		(uuid "0b083b81-d81d-43f5-b3f4-a3870e333b98")
 		(at 144 60 180)
@@ -22514,7 +22514,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:SOT95P280X100-6N"
+	(footprint "dl_parts:SOT95P280X100-6N"
 		(layer "B.Cu")
 		(uuid "1d0f0735-55c4-4f5d-b9dc-9814a1c75c30")
 		(at 203.975 46.3)
@@ -23064,7 +23064,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:SOT95P280X100-6N"
+	(footprint "dl_parts:SOT95P280X100-6N"
 		(layer "B.Cu")
 		(uuid "274cf839-513e-40a0-86bc-dfebca8221a7")
 		(at 203.975 56.8)
@@ -23653,7 +23653,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:RS1E260ATTB1"
+	(footprint "dl_parts:RS1E260ATTB1"
 		(layer "B.Cu")
 		(uuid "31b934e1-46c8-4312-8547-4df8dd52719b")
 		(at 144 71.5 180)
@@ -24817,7 +24817,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:SOT95P280X100-6N"
+	(footprint "dl_parts:SOT95P280X100-6N"
 		(layer "B.Cu")
 		(uuid "3eaad60c-e84e-4815-bee1-24f6b4198dfc")
 		(at 203.975 41.05)
@@ -25161,7 +25161,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:SOT95P280X100-6N"
+	(footprint "dl_parts:SOT95P280X100-6N"
 		(layer "B.Cu")
 		(uuid "42af5bcc-1cf0-47f4-bb98-6ec1140f85fa")
 		(at 203.975 51.575)
@@ -25505,7 +25505,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:RS1E260ATTB1"
+	(footprint "dl_parts:RS1E260ATTB1"
 		(layer "B.Cu")
 		(uuid "459c5a2b-23e5-48b2-a5df-f927943e8ed5")
 		(at 144 48.5 180)
@@ -29393,7 +29393,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:RS1E260ATTB1"
+	(footprint "dl_parts:RS1E260ATTB1"
 		(layer "B.Cu")
 		(uuid "959263fd-c8de-4fe3-ac24-0ce3e5e076a0")
 		(at 144 36.75 180)
@@ -30155,7 +30155,7 @@
 			)
 		)
 	)
-	(footprint "downloaded_parts:SON50P300X200X80-9N"
+	(footprint "dl_parts:SON50P300X200X80-9N"
 		(layer "B.Cu")
 		(uuid "a37b397f-a8f6-4e23-a73c-24a4457991f6")
 		(at 169.254997 55.029997 -90)

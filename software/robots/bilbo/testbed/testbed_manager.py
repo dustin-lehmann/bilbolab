@@ -696,6 +696,7 @@ class TestbedManager:
 
         return CommandSet(
             name='testbed',
+            description='Testbed: obstacles, saved layouts and experiments on the testbed',
             commands=[add_box_command, remove_command, clear_command, list_command, set_state_command,
                       load_command, save_command, run_final_command]
         )

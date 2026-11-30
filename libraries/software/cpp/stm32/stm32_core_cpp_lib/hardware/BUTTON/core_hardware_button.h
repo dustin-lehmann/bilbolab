@@ -8,7 +8,7 @@
 #ifndef HARDWARE_BUTTON_CORE_HARDWARE_BUTTON_H_
 #define HARDWARE_BUTTON_CORE_HARDWARE_BUTTON_H_
 
-#include "stm32h7xx.h"
+#include "../../core_includes.h"
 
 class core_hardware_Button {
 public:

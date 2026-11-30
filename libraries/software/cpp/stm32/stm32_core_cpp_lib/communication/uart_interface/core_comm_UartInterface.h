@@ -224,8 +224,15 @@ public:
 //		return num_messages;
 	}
 
+	/* the underlying UART, e.g. for error_count or checkReceive() */
+	core_hardware_UART<uart_buffers, uart_buffer_size>& uart() {
+		return this->_uart;
+	}
+
 private:
-	core_comm_SerialMessage _rx_msg;
+	// needs its own data buffer: a plain core_comm_SerialMessage has data_ptr = NULL, so decode() wrote the
+	// payload to address 0 and every request argument read back as the vector table's first bytes
+	core_comm_SerialMessage_memory<uart_buffer_size> _rx_msg;
 	core_hardware_UART<uart_buffers, uart_buffer_size> _uart;
 	uint8_t _tx_buf[uart_buffer_size];
 	core_comm_UartInterface_callbacks_t _callbacks;

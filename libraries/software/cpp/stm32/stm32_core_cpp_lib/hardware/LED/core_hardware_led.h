@@ -8,8 +8,7 @@
 #ifndef CORE_HARDWARE_LED_CORE_HARDWARE_LED_H_
 #define CORE_HARDWARE_LED_CORE_HARDWARE_LED_H_
 
-#include "stm32h7xx_hal.h"
-#include "stm32h7xx_hal_gpio.h"
+#include "../../core_includes.h"
 
 class core_hardware_LED {
 public:

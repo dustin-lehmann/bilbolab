@@ -2709,7 +2709,7 @@
 					)
 				)
 			)
-			(property "Footprint" "downloaded_parts:SOP65P640X120-8N"
+			(property "Footprint" "dl_parts:SOP65P640X120-8N"
 				(at 21.59 2.54 0)
 				(effects
 					(font
@@ -4178,7 +4178,7 @@
 				)
 			)
 		)
-		(symbol "downloaded_parts:74LVC1G125GV,125"
+		(symbol "dl_parts:74LVC1G125GV,125"
 			(pin_names
 				(offset 0.762)
 			)
@@ -4388,7 +4388,7 @@
 				)
 			)
 		)
-		(symbol "downloaded_parts:74LVC1T45W6-7"
+		(symbol "dl_parts:74LVC1T45W6-7"
 			(pin_names
 				(offset 0.762)
 			)
@@ -4616,7 +4616,7 @@
 				)
 			)
 		)
-		(symbol "downloaded_parts:SN74LVC1G126DBVR"
+		(symbol "dl_parts:SN74LVC1G126DBVR"
 			(pin_names
 				(offset 0.762)
 			)
@@ -8997,7 +8997,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "downloaded_parts:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal"
+		(property "Footprint" "dl_parts:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal"
 			(at 264.16 67.31 0)
 			(effects
 				(font
@@ -9242,7 +9242,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:74LVC1T45W6-7")
+		(lib_id "dl_parts:74LVC1T45W6-7")
 		(at 46.99 170.18 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -9267,7 +9267,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOT95P285X140-6N"
+		(property "Footprint" "dl_parts:SOT95P285X140-6N"
 			(at 76.2 167.64 0)
 			(effects
 				(font
@@ -10616,7 +10616,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:74LVC1T45W6-7")
+		(lib_id "dl_parts:74LVC1T45W6-7")
 		(at 123.19 168.91 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -10641,7 +10641,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOT95P285X140-6N"
+		(property "Footprint" "dl_parts:SOT95P285X140-6N"
 			(at 152.4 166.37 0)
 			(effects
 				(font
@@ -11222,7 +11222,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:74LVC1G125GV,125")
+		(lib_id "dl_parts:74LVC1G125GV,125")
 		(at 339.09 92.71 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -11247,7 +11247,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOT95P275X110-5N"
+		(property "Footprint" "dl_parts:SOT95P275X110-5N"
 			(at 360.68 90.17 0)
 			(effects
 				(font
@@ -12374,7 +12374,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:SN74LVC1G126DBVR")
+		(lib_id "dl_parts:SN74LVC1G126DBVR")
 		(at 339.09 130.81 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -12399,7 +12399,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOT95P280X145-5N"
+		(property "Footprint" "dl_parts:SOT95P280X145-5N"
 			(at 360.68 128.27 0)
 			(effects
 				(font
@@ -13686,7 +13686,7 @@
 	)
 	(symbol
 		(lib_name "M24512-DFDW6TP_1")
-		(lib_id "downloaded_parts:M24512-DFDW6TP")
+		(lib_id "dl_parts:M24512-DFDW6TP")
 		(at 140.97 144.78 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -13711,7 +13711,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOP65P640X120-8N"
+		(property "Footprint" "dl_parts:SOP65P640X120-8N"
 			(at 162.56 142.24 0)
 			(effects
 				(font

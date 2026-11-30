@@ -3591,7 +3591,7 @@
 				)
 			)
 		)
-		(symbol "own_symbols:SOT-23-6-EEPROM"
+		(symbol "dl_parts:SOT-23-6-EEPROM"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -8047,7 +8047,7 @@
 		)
 	)
 	(symbol
-		(lib_id "own_symbols:SOT-23-6-EEPROM")
+		(lib_id "dl_parts:SOT-23-6-EEPROM")
 		(at 60.325 321.31 0)
 		(unit 1)
 		(exclude_from_sim no)

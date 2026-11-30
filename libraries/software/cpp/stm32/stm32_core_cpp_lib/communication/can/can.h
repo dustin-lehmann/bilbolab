@@ -8,7 +8,7 @@
 #ifndef COMMUNICATION_CAN_CAN_H_
 #define COMMUNICATION_CAN_CAN_H_
 
-#include "stm32h7xx_hal.h"
+#include "../../core_includes.h"
 #include "FreeRTOS.h"
 #include "semphr.h"
 #include "core.h"

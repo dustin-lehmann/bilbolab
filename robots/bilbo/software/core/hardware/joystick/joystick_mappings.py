@@ -10,6 +10,10 @@ def get_joystick_mapping(joystick_name:str):
     mapping_file = get_absolute_path(f"./mappings/{joystick_name}-{os_name}.yaml")
 
     if not file_exists(mapping_file):
+        # unknown joystick: fall back to the default (Xbox layout, which most controllers emulate) if present
+        default_file = get_absolute_path(f"./mappings/default-{os_name}.yaml")
+        if file_exists(default_file):
+            return load_yaml(default_file)
         raise FileNotFoundError(f"Joystick mapping file not found: {mapping_file}")
 
     mapping = load_yaml(mapping_file)

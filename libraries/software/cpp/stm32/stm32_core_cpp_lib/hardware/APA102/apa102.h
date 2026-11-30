@@ -8,7 +8,7 @@
 #ifndef HARDWARE_APA102_APA102_H_
 #define HARDWARE_APA102_APA102_H_
 
-#include "stm32h7xx_hal.h"
+#include "../../core_includes.h"
 #include <cstring>
 
 /*
@@ -54,9 +54,16 @@ struct apa102_color_t {
 	uint8_t b;
 };
 
+/* Byte order of the colour bytes in a LED frame. The APA102 uses B, G, R; some SK9822
+ * clones differ (seen: R, B, G). */
+enum apa102_color_order_t : uint8_t {
+	APA102_ORDER_BGR = 0, APA102_ORDER_BRG, APA102_ORDER_GBR, APA102_ORDER_GRB, APA102_ORDER_RBG, APA102_ORDER_RGB,
+};
+
 struct apa102_config_t {
 	SPI_HandleTypeDef *hspi;
 	uint16_t num_leds;
+	apa102_color_order_t order = APA102_ORDER_BGR;
 };
 
 class APA102 {
@@ -85,7 +92,7 @@ private:
 
 	// SPI frame buffer: 4 start + 4*N led + end frames
 	// End frame: ceil(num_leds / 2 / 8) bytes of 0xFF, at least 4
-	uint8_t _tx_buf[4 + APA102_MAX_LEDS * 4 + 8];
+	uint8_t _tx_buf[4 + APA102_MAX_LEDS * 4 + 4 + 8];
 	uint16_t _frame_len;
 
 	void _buildFrame();

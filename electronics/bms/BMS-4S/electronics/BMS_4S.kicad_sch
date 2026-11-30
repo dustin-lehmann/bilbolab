@@ -2422,7 +2422,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "SamacSys_Parts:3557-2"
+		(symbol "dl_parts:3557-2"
 			(pin_names
 				(offset 0.762)
 			)
@@ -2445,7 +2445,7 @@
 					)
 				)
 			)
-			(property "Footprint" "downloaded_parts:3557-2"
+			(property "Footprint" "dl_parts:3557-2"
 				(at 16.51 2.54 0)
 				(effects
 					(font
@@ -2617,7 +2617,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "SamacSys_Parts:RZQ045P01TR"
+		(symbol "dl_parts:RZQ045P01TR"
 			(pin_names
 				(offset 0.762)
 			)
@@ -2849,7 +2849,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "SamacSys_Parts:ST732M33R"
+		(symbol "dl_parts:ST732M33R"
 			(pin_names
 				(offset 0.762)
 			)
@@ -2872,7 +2872,7 @@
 					)
 				)
 			)
-			(property "Footprint" "downloaded_parts:SOT95P280X145-5N"
+			(property "Footprint" "dl_parts:SOT95P280X145-5N"
 				(at 24.13 2.54 0)
 				(effects
 					(font
@@ -3197,7 +3197,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "TC2030-IDC-NL:TC2030-IDC-NL"
+		(symbol "dl_parts:TC2030-IDC-NL"
 			(pin_names
 				(offset 1.016)
 			)
@@ -3737,7 +3737,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "downloaded_parts:434123025826"
+		(symbol "dl_parts:434123025826"
 			(pin_names
 				(offset 0.762)
 			)
@@ -3760,7 +3760,7 @@
 					)
 				)
 			)
-			(property "Footprint" "downloaded_parts:434123025826"
+			(property "Footprint" "dl_parts:434123025826"
 				(at 26.67 2.54 0)
 				(effects
 					(font
@@ -3930,7 +3930,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "downloaded_parts:PCT2075TP,147"
+		(symbol "dl_parts:PCT2075TP,147"
 			(pin_names
 				(offset 0.762)
 			)
@@ -3953,7 +3953,7 @@
 					)
 				)
 			)
-			(property "Footprint" "downloaded_parts:SON50P300X200X80-9N"
+			(property "Footprint" "dl_parts:SON50P300X200X80-9N"
 				(at 21.59 2.54 0)
 				(effects
 					(font
@@ -4213,7 +4213,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "downloaded_parts:RS1E260ATTB1"
+		(symbol "dl_parts:RS1E260ATTB1"
 			(pin_names
 				(offset 0.762)
 			)
@@ -4501,7 +4501,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "downloaded_parts:S-8254AAVFT-TB-U"
+		(symbol "dl_parts:S-8254AAVFT-TB-U"
 			(pin_names
 				(offset 0.762)
 			)
@@ -4524,7 +4524,7 @@
 					)
 				)
 			)
-			(property "Footprint" "downloaded_parts:SOP65P640X110-16N"
+			(property "Footprint" "dl_parts:SOP65P640X110-16N"
 				(at -24.13 2.54 0)
 				(effects
 					(font
@@ -4911,7 +4911,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "downloaded_parts:SK6812_SIDE"
+		(symbol "dl_parts:SK6812_SIDE"
 			(pin_names
 				(offset 0.762)
 			)
@@ -4936,7 +4936,7 @@
 					(justify left)
 				)
 			)
-			(property "Footprint" "downloaded_parts:SK6812SIDE"
+			(property "Footprint" "dl_parts:SK6812SIDE"
 				(at 19.05 2.54 0)
 				(effects
 					(font
@@ -5126,7 +5126,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "own_symbols:SOT-23-6-EEPROM"
+		(symbol "dl_parts:SOT-23-6-EEPROM"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -12137,7 +12137,7 @@
 		)
 	)
 	(symbol
-		(lib_id "SamacSys_Parts:RZQ045P01TR")
+		(lib_id "dl_parts:RZQ045P01TR")
 		(at 381.635 99.06 270)
 		(mirror x)
 		(unit 1)
@@ -12162,7 +12162,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOT95P280X100-6N"
+		(property "Footprint" "dl_parts:SOT95P280X100-6N"
 			(at 384.175 77.47 0)
 			(effects
 				(font
@@ -12472,7 +12472,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:SK6812_SIDE")
+		(lib_id "dl_parts:SK6812_SIDE")
 		(at 508 224.79 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -12498,7 +12498,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SK6812SIDE"
+		(property "Footprint" "dl_parts:SK6812SIDE"
 			(at 527.05 222.25 0)
 			(effects
 				(font
@@ -12686,7 +12686,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:PCT2075TP,147")
+		(lib_id "dl_parts:PCT2075TP,147")
 		(at 253.365 347.345 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -12711,7 +12711,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SON50P300X200X80-9N"
+		(property "Footprint" "dl_parts:SON50P300X200X80-9N"
 			(at 274.955 344.805 0)
 			(effects
 				(font
@@ -13166,7 +13166,7 @@
 		)
 	)
 	(symbol
-		(lib_id "TC2030-IDC-NL:TC2030-IDC-NL")
+		(lib_id "dl_parts:TC2030-IDC-NL")
 		(at 422.91 198.12 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -14274,7 +14274,7 @@
 		)
 	)
 	(symbol
-		(lib_id "SamacSys_Parts:RZQ045P01TR")
+		(lib_id "dl_parts:RZQ045P01TR")
 		(at 434.975 99.06 270)
 		(mirror x)
 		(unit 1)
@@ -14299,7 +14299,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOT95P280X100-6N"
+		(property "Footprint" "dl_parts:SOT95P280X100-6N"
 			(at 437.515 77.47 0)
 			(effects
 				(font
@@ -15042,7 +15042,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connectors_Wuerth_user:691322110002"
+		(property "Footprint" "dl_parts:691322110002"
 			(at 316.23 64.135 0)
 			(effects
 				(font
@@ -15309,7 +15309,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:AMASS_XT60PW-M"
+		(property "Footprint" "dl_parts:AMASS_XT60PW-M"
 			(at 24.13 44.45 0)
 			(effects
 				(font
@@ -15687,7 +15687,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:RS1E260ATTB1")
+		(lib_id "dl_parts:RS1E260ATTB1")
 		(at 290.83 104.14 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -15712,7 +15712,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:RS1E260ATTB1"
+		(property "Footprint" "dl_parts:RS1E260ATTB1"
 			(at 312.42 101.6 0)
 			(effects
 				(font
@@ -16841,7 +16841,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:RS1E260ATTB1")
+		(lib_id "dl_parts:RS1E260ATTB1")
 		(at 167.64 43.18 0)
 		(mirror y)
 		(unit 1)
@@ -16867,7 +16867,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:RS1E260ATTB1"
+		(property "Footprint" "dl_parts:RS1E260ATTB1"
 			(at 146.05 40.64 0)
 			(effects
 				(font
@@ -17010,7 +17010,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "downloaded_parts:MH_noPad_2.5"
+		(property "Footprint" "dl_parts:MH_noPad_2.5"
 			(at -50.8 338.455 0)
 			(effects
 				(font
@@ -17698,7 +17698,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:SK6812_SIDE")
+		(lib_id "dl_parts:SK6812_SIDE")
 		(at 483.87 224.79 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -17724,7 +17724,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SK6812SIDE"
+		(property "Footprint" "dl_parts:SK6812SIDE"
 			(at 502.92 222.25 0)
 			(effects
 				(font
@@ -18515,7 +18515,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:S-8254AAVFT-TB-U")
+		(lib_id "dl_parts:S-8254AAVFT-TB-U")
 		(at 138.43 46.99 0)
 		(mirror y)
 		(unit 1)
@@ -18540,7 +18540,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOP65P640X110-16N"
+		(property "Footprint" "dl_parts:SOP65P640X110-16N"
 			(at 162.56 44.45 0)
 			(effects
 				(font
@@ -19388,7 +19388,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:RS1E260ATTB1")
+		(lib_id "dl_parts:RS1E260ATTB1")
 		(at 129.54 23.495 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -19413,7 +19413,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:RS1E260ATTB1"
+		(property "Footprint" "dl_parts:RS1E260ATTB1"
 			(at 151.13 20.955 0)
 			(effects
 				(font
@@ -19691,7 +19691,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connectors_Wuerth_user:691322110002"
+		(property "Footprint" "dl_parts:691322110002"
 			(at 316.23 143.51 0)
 			(effects
 				(font
@@ -19830,7 +19830,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connectors_Wuerth_user:691322110002"
+		(property "Footprint" "dl_parts:691322110002"
 			(at 316.23 22.86 0)
 			(effects
 				(font
@@ -19899,7 +19899,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "downloaded_parts:MH_noPad_2.5"
+		(property "Footprint" "dl_parts:MH_noPad_2.5"
 			(at -28.575 339.09 0)
 			(effects
 				(font
@@ -20068,7 +20068,7 @@
 		)
 	)
 	(symbol
-		(lib_id "SamacSys_Parts:ST732M33R")
+		(lib_id "dl_parts:ST732M33R")
 		(at 33.655 171.45 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -20093,7 +20093,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOT95P280X145-5N"
+		(property "Footprint" "dl_parts:SOT95P280X145-5N"
 			(at 57.785 168.91 0)
 			(effects
 				(font
@@ -20422,7 +20422,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "downloaded_parts:MH_noPad_2.5"
+		(property "Footprint" "dl_parts:MH_noPad_2.5"
 			(at -17.78 338.455 0)
 			(effects
 				(font
@@ -20459,7 +20459,7 @@
 		)
 	)
 	(symbol
-		(lib_id "SamacSys_Parts:3557-2")
+		(lib_id "dl_parts:3557-2")
 		(at 50.8 43.18 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -20483,7 +20483,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:3557-2"
+		(property "Footprint" "dl_parts:3557-2"
 			(at 67.31 40.64 0)
 			(effects
 				(font
@@ -20783,7 +20783,7 @@
 		)
 	)
 	(symbol
-		(lib_id "own_symbols:SOT-23-6-EEPROM")
+		(lib_id "dl_parts:SOT-23-6-EEPROM")
 		(at 305.435 347.98 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -20997,7 +20997,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:RS1E260ATTB1")
+		(lib_id "dl_parts:RS1E260ATTB1")
 		(at 290.83 64.135 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -21022,7 +21022,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:RS1E260ATTB1"
+		(property "Footprint" "dl_parts:RS1E260ATTB1"
 			(at 312.42 61.595 0)
 			(effects
 				(font
@@ -21343,7 +21343,7 @@
 		)
 	)
 	(symbol
-		(lib_id "SamacSys_Parts:RZQ045P01TR")
+		(lib_id "dl_parts:RZQ045P01TR")
 		(at 434.975 50.165 270)
 		(mirror x)
 		(unit 1)
@@ -21368,7 +21368,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOT95P280X100-6N"
+		(property "Footprint" "dl_parts:SOT95P280X100-6N"
 			(at 437.515 28.575 0)
 			(effects
 				(font
@@ -21807,7 +21807,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:RS1E260ATTB1")
+		(lib_id "dl_parts:RS1E260ATTB1")
 		(at 290.83 143.51 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -21832,7 +21832,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:RS1E260ATTB1"
+		(property "Footprint" "dl_parts:RS1E260ATTB1"
 			(at 312.42 140.97 0)
 			(effects
 				(font
@@ -22820,7 +22820,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:RS1E260ATTB1")
+		(lib_id "dl_parts:RS1E260ATTB1")
 		(at 167.64 23.495 0)
 		(mirror y)
 		(unit 1)
@@ -22846,7 +22846,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:RS1E260ATTB1"
+		(property "Footprint" "dl_parts:RS1E260ATTB1"
 			(at 146.05 20.955 0)
 			(effects
 				(font
@@ -23231,7 +23231,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:RS1E260ATTB1")
+		(lib_id "dl_parts:RS1E260ATTB1")
 		(at 290.83 22.86 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -23256,7 +23256,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:RS1E260ATTB1"
+		(property "Footprint" "dl_parts:RS1E260ATTB1"
 			(at 312.42 20.32 0)
 			(effects
 				(font
@@ -23534,7 +23534,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "downloaded_parts:MH_noPad_2.5"
+		(property "Footprint" "dl_parts:MH_noPad_2.5"
 			(at -40.64 339.09 0)
 			(effects
 				(font
@@ -23667,7 +23667,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connectors_Wuerth_user:691322110002"
+		(property "Footprint" "dl_parts:691322110002"
 			(at 316.23 104.14 0)
 			(effects
 				(font
@@ -23913,7 +23913,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:RS1E260ATTB1")
+		(lib_id "dl_parts:RS1E260ATTB1")
 		(at 129.54 43.18 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -23938,7 +23938,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:RS1E260ATTB1"
+		(property "Footprint" "dl_parts:RS1E260ATTB1"
 			(at 151.13 40.64 0)
 			(effects
 				(font
@@ -24358,7 +24358,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "downloaded_parts:AMASS_XT60IPW-M_1x03_P7.20mm_Horizontal"
+		(property "Footprint" "dl_parts:AMASS_XT60IPW-M_1x03_P7.20mm_Horizontal"
 			(at 130.81 154.94 0)
 			(effects
 				(font
@@ -24742,7 +24742,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:434123025826")
+		(lib_id "dl_parts:434123025826")
 		(at -60.325 40.64 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -24767,7 +24767,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:EVQPUA02K"
+		(property "Footprint" "dl_parts:EVQPUA02K"
 			(at -33.655 38.1 0)
 			(effects
 				(font
@@ -24869,7 +24869,7 @@
 		)
 	)
 	(symbol
-		(lib_id "SamacSys_Parts:RZQ045P01TR")
+		(lib_id "dl_parts:RZQ045P01TR")
 		(at 381.635 50.165 270)
 		(mirror x)
 		(unit 1)
@@ -24894,7 +24894,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:SOT95P280X100-6N"
+		(property "Footprint" "dl_parts:SOT95P280X100-6N"
 			(at 384.175 28.575 0)
 			(effects
 				(font

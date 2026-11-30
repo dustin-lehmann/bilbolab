@@ -17,6 +17,12 @@
 #ifdef CORE_CONFIG_MCU_STM32H7
 #include "stm32h7xx_hal.h"
 #endif
+#ifdef CORE_CONFIG_MCU_STM32G4
+#include "stm32g4xx_hal.h"
+#endif
+#ifdef CORE_CONFIG_MCU_STM32F4
+#include "stm32f4xx_hal.h"
+#endif
 
 
 

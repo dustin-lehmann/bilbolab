@@ -1935,7 +1935,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "SSD1306_OLED-0.91-128x32:SSD1306"
+		(symbol "dl_parts:SSD1306"
 			(pin_names
 				(offset 1.016)
 			)
@@ -2559,7 +2559,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "downloaded_parts:BH-67D-5"
+		(symbol "dl_parts:BH-67D-5"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -2581,7 +2581,7 @@
 					(justify left)
 				)
 			)
-			(property "Footprint" "downloaded_parts:BH67D5"
+			(property "Footprint" "dl_parts:BH67D5"
 				(at 16.51 -94.92 0)
 				(effects
 					(font
@@ -2749,7 +2749,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "downloaded_parts:EG1215AA"
+		(symbol "dl_parts:EG1215AA"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -2771,7 +2771,7 @@
 					(justify left top)
 				)
 			)
-			(property "Footprint" "downloaded_parts:EG1215AA"
+			(property "Footprint" "dl_parts:EG1215AA"
 				(at 21.59 -94.92 0)
 				(effects
 					(font
@@ -3011,7 +3011,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "downloaded_parts:PTS526SM15SMTR2_LFS"
+		(symbol "dl_parts:PTS526SM15SMTR2_LFS"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -3033,7 +3033,7 @@
 					(justify left top)
 				)
 			)
-			(property "Footprint" "downloaded_parts:PTS526SM15SMTR2LFS"
+			(property "Footprint" "dl_parts:PTS526SM15SMTR2LFS"
 				(at 26.67 -94.92 0)
 				(effects
 					(font
@@ -5174,7 +5174,7 @@
 		)
 	)
 	(symbol
-		(lib_id "SSD1306_OLED-0.91-128x32:SSD1306")
+		(lib_id "dl_parts:SSD1306")
 		(at 83.82 50.8 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -5198,7 +5198,7 @@
 				)
 			)
 		)
-		(property "Footprint" "ssd1306:SSD1306_OLED-0.91-128x32"
+		(property "Footprint" "dl_parts:SSD1306_OLED-0.91-128x32"
 			(at 83.82 50.8 0)
 			(effects
 				(font
@@ -6761,7 +6761,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "downloaded_parts:M208900505"
+		(property "Footprint" "dl_parts:M208900505"
 			(at 271.78 115.57 0)
 			(effects
 				(font
@@ -6980,7 +6980,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:EG1215AA")
+		(lib_id "dl_parts:EG1215AA")
 		(at 55.88 154.94 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -7005,7 +7005,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:EG1215AA"
+		(property "Footprint" "dl_parts:EG1215AA"
 			(at 77.47 249.86 0)
 			(effects
 				(font
@@ -7657,7 +7657,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:BH-67D-5")
+		(lib_id "dl_parts:BH-67D-5")
 		(at 57.15 115.57 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -7683,7 +7683,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "downloaded_parts:BH67D5"
+		(property "Footprint" "dl_parts:BH67D5"
 			(at 73.66 210.49 0)
 			(effects
 				(font
@@ -7878,7 +7878,7 @@
 		)
 	)
 	(symbol
-		(lib_id "downloaded_parts:PTS526SM15SMTR2_LFS")
+		(lib_id "dl_parts:PTS526SM15SMTR2_LFS")
 		(at 220.98 125.73 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -7903,7 +7903,7 @@
 				)
 			)
 		)
-		(property "Footprint" "downloaded_parts:PTS526SM15SMTR2LFS"
+		(property "Footprint" "dl_parts:PTS526SM15SMTR2LFS"
 			(at 247.65 220.65 0)
 			(effects
 				(font
@@ -9069,7 +9069,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "downloaded_parts:QFN50P400X400X60-28N-D"
+		(property "Footprint" "dl_parts:QFN50P400X400X60-28N-D"
 			(at 166.37 88.9 0)
 			(effects
 				(font

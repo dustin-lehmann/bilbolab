@@ -8,7 +8,7 @@
 #ifndef CORE_MEMORY_EEPROM_CORE_MEMORY_EEPROM_H_
 #define CORE_MEMORY_EEPROM_CORE_MEMORY_EEPROM_H_
 
-#include "stm32h7xx_hal.h"
+#include "../../core_includes.h"
 
 class core_memory_EEPROM {
 public:

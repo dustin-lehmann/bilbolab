@@ -8,7 +8,7 @@
 #ifndef CORE_HARDWARE_BOARD_HARDWARE_CORE_BOARD_LEDDRIVER_H_
 #define CORE_HARDWARE_BOARD_HARDWARE_CORE_BOARD_LEDDRIVER_H_
 
-#include "stm32h7xx_hal.h"
+#include "../../core_includes.h"
 
 class core_board_LedDriver {
 public:

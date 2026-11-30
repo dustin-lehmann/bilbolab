@@ -44,6 +44,26 @@
 
 
 
+/* --- Optional modules (defaults keep existing projects unchanged) ---------- */
+#ifndef CORE_CONFIG_USE_CAN
+#define CORE_CONFIG_USE_CAN 1
+#endif
+#ifndef CORE_CONFIG_USE_MODBUS
+#define CORE_CONFIG_USE_MODBUS 1
+#endif
+#ifndef CORE_CONFIG_USE_EEPROM
+#define CORE_CONFIG_USE_EEPROM 1
+#endif
+#ifndef CORE_CONFIG_USE_LED_DRIVER
+#define CORE_CONFIG_USE_LED_DRIVER 1
+#endif
+#ifndef CORE_CONFIG_USE_BMI160
+#define CORE_CONFIG_USE_BMI160 1
+#endif
+#ifndef CORE_CONFIG_USE_MADGWICK
+#define CORE_CONFIG_USE_MADGWICK 1
+#endif
+
 #define CORE_CONFIG_MSG_HEADER 0x55
 #define CORE_CONFIG_MSG_FOOTER
 

@@ -113,7 +113,7 @@ class FRODO_CLI_CommandSet(CommandSet):
         )
 
         # --- Control ---
-        control_set = CommandSet(name='control')
+        control_set = CommandSet(name='control', description='Control mode and track speeds')
 
         # speed in m/s (EXTERNAL mode)
         speed_cmd = Command(

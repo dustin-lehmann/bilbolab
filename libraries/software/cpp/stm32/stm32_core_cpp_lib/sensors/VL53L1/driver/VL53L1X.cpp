@@ -5,14 +5,12 @@
 
 #include "VL53L1X.h"
 
+#ifdef HAL_I2C_MODULE_ENABLED
+
 // Constructors ////////////////////////////////////////////////////////////////
 
 VL53L1X::VL53L1X()
-#if !defined(NO_GLOBAL_INSTANCES) && !defined(NO_GLOBAL_TWOWIRE)
-  : bus(&Wire)
-#else
   : bus(nullptr)
-#endif
   , address(AddressDefault)
   , io_timeout(0) // no timeout
   , did_timeout(false)
@@ -898,3 +896,5 @@ uint32_t VL53L1X::calcMacroPeriod(uint8_t vcsel_period)
 
   return macro_period_us;
 }
+
+#endif /* HAL_I2C_MODULE_ENABLED */

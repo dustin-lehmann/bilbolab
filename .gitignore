@@ -16,3 +16,13 @@ CLAUDE.md
 .claude/
 software/research/
 software/robots/bilbo/robot/experiment/iitl/
+
+# KiCad noise
+*-backups/
+fp-info-cache
+.history/
+*.lck
+
+# compiled Python
+*.pyc
+__pycache__/

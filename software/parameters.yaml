@@ -1,0 +1,15 @@
+motors:
+  deadband: 10
+
+  '12':
+    middle: 512
+    min: 17
+    max: 830
+    direction: 1
+
+
+
+
+
+legs:
+  coordinate_system_offset: [10, 5, -3]

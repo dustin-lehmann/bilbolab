@@ -26,6 +26,23 @@ DEFAULT_SAMPLE_TIME = 0.01
 
 
 @dataclasses.dataclass
+class BILBO_ExternalWrench:
+    """External force acting on the BILBO body (e.g. a rod, a push), used by BILBO_Dynamics_3D.
+
+    The force acts at a point on the body axis ``height`` above the wheel axle. Only the components
+    the model can represent are used: ``f_forward`` along the heading and ``f_up`` vertical (the
+    lateral component is taken up by the wheel/ground contact). ``torque_z`` is an additional yaw torque.
+    They enter the equations of motion as generalized forces on (s, theta):
+        Q_s     = f_forward
+        Q_theta = f_forward * h * cos(theta) - f_up * h * sin(theta)
+    """
+    f_forward: float = 0.0  # [N]
+    f_up: float = 0.0  # [N]
+    height: float = 0.0  # [m] above the axle
+    torque_z: float = 0.0  # [Nm]
+
+
+@dataclasses.dataclass
 class BilboModel:
     m_b: float  # Mass of body
     m_w: float  # Mass of wheels
@@ -648,6 +665,8 @@ class BILBO_Dynamics_3D:
         self.model = model
         self.Ts = Ts
         self.state = BILBO_3D_State.as_state(self.x0)
+        self.external = BILBO_ExternalWrench()
+        self.last_input = BILBO_3D_Input(M_L=0, M_R=0)
         self.logger = Logger("BILBO Dynamics 3D", "DEBUG")
 
     # === METHODS ======================================================================================================
@@ -669,8 +688,21 @@ class BILBO_Dynamics_3D:
 
     # ------------------------------------------------------------------------------------------------------------------
     def step(self, input: BILBO_3D_Input):
+        self.last_input = BILBO_3D_Input.as_state(input)
         self.state, dynamics_input = self._dynamics(self.state, input)
         return self.state, dynamics_input
+
+    # ------------------------------------------------------------------------------------------------------------------
+    def predict(self, state: BILBO_3D_State, input: BILBO_3D_Input,
+                include_external: bool = False) -> BILBO_3D_State:
+        """One-step prediction from (state, input) without changing the dynamics' state.
+
+        Without the external wrench by default — the difference to the measured next state is what a
+        disturbance observer attributes to external forces.
+        """
+        next_state, _ = self._dynamics(BILBO_3D_State.as_state(state), BILBO_3D_Input.as_state(input),
+                                       include_external=include_external)
+        return next_state
 
     # ------------------------------------------------------------------------------------------------------------------
     def simulate(self, input: list | np.ndarray,
@@ -700,7 +732,7 @@ class BILBO_Dynamics_3D:
         self.state = BILBO_3D_State.as_state(state)
 
     # === PRIVATE METHODS ==============================================================================================
-    def _dynamics(self, state: BILBO_3D_State, input: BILBO_3D_Input):
+    def _dynamics(self, state: BILBO_3D_State, input: BILBO_3D_Input, include_external: bool = True):
         g = 9.81
         x = state.x
         y = state.y
@@ -760,6 +792,19 @@ class BILBO_Dynamics_3D:
         state_dot[5] = psi_dot
         state_dot[6] = (np.sin(theta) / V_2) * (C_31 * theta_dot * psi_dot - C_32 * psi_dot * v) - (
                 D_33 / V_2) * psi_dot - (B_3 / V_2) * (u[0] - u[1])
+
+        # External wrench as generalized forces, mapped through the inverse mass matrix
+        #   M = [[m_tot, m_b l cos(theta)], [m_b l cos(theta), I_y + m_b l^2]],  det(M) = V_1
+        ext = self.external
+        if include_external and (ext.f_forward != 0.0 or ext.f_up != 0.0 or ext.torque_z != 0.0):
+            m_tot = model.m_b + 2 * model.m_w + 2 * model.I_w / model.r_w ** 2
+            J = model.I_y + model.m_b * model.l ** 2
+            mlc = model.m_b * model.l * np.cos(theta)
+            Q_s = ext.f_forward
+            Q_theta = ext.f_forward * ext.height * np.cos(theta) - ext.f_up * ext.height * np.sin(theta)
+            state_dot[2] += (J * Q_s - mlc * Q_theta) / V_1
+            state_dot[4] += (-mlc * Q_s + m_tot * Q_theta) / V_1
+            state_dot[6] += ext.torque_z / V_2
 
         new_state = state.asarray() + state_dot * self.Ts
         return BILBO_3D_State.fromarray(new_state), u
