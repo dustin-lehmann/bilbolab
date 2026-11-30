@@ -1,3 +1,4 @@
+import shutil
 import subprocess
 import os
 
@@ -30,7 +31,11 @@ def run_vite_app(path_to_vite_project: str, host: str = "localhost", port: int =
             env[f"VITE_{key}"] = str(value)
 
     # Run npm run dev with port and host override
-    command = ["npm", "run", "dev", "--", "--port", str(port), "--host", host]
+    # the full path: on Windows npm is npm.cmd, which subprocess does not find by the name "npm"
+    npm = shutil.which("npm")
+    if npm is None:
+        raise FileNotFoundError("npm (Node.js) was not found; it is needed for the development server")
+    command = [npm, "run", "dev", "--", "--port", str(port), "--host", host]
 
     # Start the process in the Vite app directory
     process = subprocess.Popen(

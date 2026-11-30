@@ -17,10 +17,12 @@ class BabylonWidget(Widget):
     babylon: BabylonVisualization | None = None
 
     # === INIT =========================================================================================================
-    def __init__(self, widget_id: str, **kwargs):
+    def __init__(self, widget_id: str, babylon: BabylonVisualization | None = None, **kwargs):
         super().__init__(widget_id, **kwargs)
 
         self.config = BabylonWidgetConfig.from_kwargs(kwargs, owner=self)
+        if babylon is not None:
+            self.set_babylon(babylon)
 
     # === METHODS ======================================================================================================
     def getConfiguration(self) -> dict:
@@ -37,8 +39,15 @@ class BabylonWidget(Widget):
     def handleEvent(self, message, sender=None) -> None:
         pass
 
-    def set_babylon(self, babylon: BabylonVisualization) -> None:
+    def set_babylon(self, babylon: BabylonVisualization, start: bool = True) -> None:
+        """
+        Show this scene in the widget. The widget follows the scene's id (babylon_id), and the scene's server is
+        started unless it already runs (start=False leaves that to you).
+        """
         self.babylon = babylon
+        self.config['babylon_id'] = babylon.id
+        if start and not babylon.running:
+            babylon.start()
 
     # === RECORDING ====================================================================================================
     def start_recording(self,

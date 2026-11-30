@@ -14,7 +14,7 @@ export class MultiSelectWidget extends Widget {
             value: null,          // the selected valueKey
             lockable: false,
             locked: false,
-            titlePosition: "top",  // 'top' or 'left'
+            title_position: "top",  // 'top' or 'left'
             // titleStyle: "bold"     // 'bold' or 'normal'
         };
 
@@ -109,7 +109,8 @@ export class MultiSelectWidget extends Widget {
             const o = document.createElement("option");
             o.value = optValue;
             o.textContent = optDef.label;
-            if (optValue === c.value) {
+            // option keys are strings here (object keys), the value from Python may be a number
+            if (optValue === String(c.value)) {
                 o.selected = true;
             }
             select.appendChild(o);

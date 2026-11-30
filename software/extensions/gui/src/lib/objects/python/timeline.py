@@ -78,6 +78,7 @@ class Timeline(Widget):
     # ------------------------------------------------------------------------------------------------------------------
     def getPayload(self) -> dict:
         payload = super().getPayload()
+        self._prune()
         payload['items'] = list(self.items)
         payload['now'] = time.time()  # lets the frontend correct for a different clock
         return payload
@@ -88,6 +89,20 @@ class Timeline(Widget):
 
     # === PRIVATE METHODS ==============================================================================================
     def _add(self, item: dict):
+        self._prune()
         self.items.append(item)
         del self.items[:-self.config.max_items]
         self.function('addItem', {**item, 'now': time.time()}, spread_args=False)
+
+    # ------------------------------------------------------------------------------------------------------------------
+    def _prune(self, now: float | None = None):
+        """Drop what scrolled out on the left: events and finished phases that ended before now - window
+        (the browser removes them at the same point)."""
+        left = (time.time() if now is None else now) - float(self.config.window)
+
+        def visible(item: dict) -> bool:
+            if item['kind'] == 'event':
+                return item['start'] >= left
+            return item['end'] is None or item['end'] >= left
+
+        self.items[:] = [item for item in self.items if visible(item)]

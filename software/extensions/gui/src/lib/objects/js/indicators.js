@@ -20,11 +20,12 @@ export class CircleIndicator extends Widget {
         this.element = this.initializeElement(id);
 
         this.configureElement(this.element);
+        // the base Widget's ResizeObserver (set up in assignListeners) calls resize() when the widget gets its size,
+        // e.g. when it was built on a hidden page and is shown for the first time
+        this.assignListeners(this.element);
 
         // recalc on window resize:
-        window.addEventListener("resize", () =>
-            this.configureElement(this.element)
-        );
+        window.addEventListener("resize", () => this.resize());
     }
 
     initializeElement(id) {
@@ -47,15 +48,10 @@ export class CircleIndicator extends Widget {
         this.element.style.display = config.visible ? "" : "none";
         this.element.style.backgroundColor = getColor(config.background_color);
 
-        // ── Compute diameter ───────────────────────────────────────────────────────
-        const rect = this.element.getBoundingClientRect();
-        const size = Math.min(rect.width, rect.height);
-        const diameter = size * (config.size / 100);
+        this._layoutCircle();
 
         // ── Style the circle ─────────────────────────────────────────────────────
         const c = this.shapeEl;
-        c.style.width = `${diameter}px`;
-        c.style.height = `${diameter}px`;
         c.style.borderRadius = "50%";
         c.style.backgroundColor = getColor(config.color);
 
@@ -98,7 +94,20 @@ export class CircleIndicator extends Widget {
         this.configureElement(this.element);
     }
 
+    /** Diameter in px from the element's current size; 0 while hidden, recomputed by resize() once shown. */
+    _layoutCircle() {
+        if (!this.element || !this.shapeEl) return;
+        const config = this.configuration;
+        const rect = this.element.getBoundingClientRect();
+        const size = Math.min(rect.width, rect.height);
+        const percent = Number(config.size ?? config.diameter ?? 80);
+        const diameter = size * (percent / 100);
+        this.shapeEl.style.width = `${diameter}px`;
+        this.shapeEl.style.height = `${diameter}px`;
+    }
+
     resize() {
+        this._layoutCircle();
     }
 }
 
@@ -230,42 +239,6 @@ export class ProgressIndicator extends Widget {
         el.style.setProperty('--pi-middle-height', '34%');
         el.style.setProperty('--pi-bottom-height', '33%');
 
-        let gridAreas = '';
-
-        if (this.configuration.title_position === 'top') {
-            gridAreas += `"title title title" `;
-
-            if (this.configuration.label_position === 'bottom') {
-                gridAreas += `"bar bar bar" `;
-                gridAreas += `"label label label"`;
-            } else if (this.configuration.label_position === 'right') {
-                gridAreas += `"bar bar bar" `;
-                gridAreas += `". . ."`;
-            } else {
-                console.warn(`${this.id}: Invalid label position "${this.configuration.label_position}"`);
-                return null;
-            }
-
-        } else if (this.configuration.title_position === 'left') {
-            if (this.configuration.label_position === 'bottom') {
-                gridAreas += `". . ." `;
-                gridAreas += `"title bar bar" `;
-                gridAreas += `". label label"`;
-            } else if (this.configuration.label_position === 'right') {
-                gridAreas += `". . ." `;
-                gridAreas += `"title bar label" `;
-                gridAreas += `". . ."`;
-            } else {
-                console.warn(`${this.id}: Invalid label position "${this.configuration.label_position}"`);
-                return null;
-            }
-        } else {
-            console.warn(`${this.id}: Invalid title position "${this.configuration.title_position}"`);
-            return null;
-        }
-
-        el.style.setProperty('--grid-areas', gridAreas);
-
         // Title
         this.titleEl = document.createElement('div');
         this.titleEl.classList.add('pi_widget_title');
@@ -296,20 +269,42 @@ export class ProgressIndicator extends Widget {
         return el;
     }
 
+    /** Grid areas for title_position / label_position; applied on every config change, not only at build time. */
+    _applyLayout(el) {
+        const c = this.configuration;
+        let title = c.title_position, label = c.label_position;
+        if (title !== 'top' && title !== 'left') {
+            console.warn(`${this.id}: Invalid title position "${title}", using "top"`);
+            title = 'top';
+        }
+        if (label !== 'bottom' && label !== 'right') {
+            console.warn(`${this.id}: Invalid label position "${label}", using "bottom"`);
+            label = 'bottom';
+        }
+        const areas = {
+            'top/bottom': `"title title title" "bar bar bar" "label label label"`,
+            'top/right': `"title title title" "bar bar bar" ". . ."`,
+            'left/bottom': `". . ." "title bar bar" ". label label"`,
+            'left/right': `". . ." "title bar label" ". . ."`,
+        }[`${title}/${label}`];
+        el.style.setProperty('--grid-areas', areas);
+        el.dataset.titlePosition = title;
+        el.dataset.labelPosition = label;
+    }
+
     configureElement(el) {
         super.configureElement(el);
         const c = this.configuration;
 
+        this._applyLayout(el);
+
         // title
         this.titleEl.textContent = c.title;
         this.titleEl.style.color = getColor(c.title_color);
-        el.dataset.titlePosition = c.title_position;
-
 
         // Label
         this.labelEl.textContent = c.label;
         this.labelEl.style.color = getColor(c.label_color);
-        el.dataset.labelPosition = c.label_position;
 
         // bar thickness & rounding
         const rect = this.barContainer.getBoundingClientRect();

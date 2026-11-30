@@ -248,8 +248,7 @@
 //
 //         const next = this.input.value;
 //
-//         console.log(`Committing ${next} from UI`);
-//
+// //
 //         // no-op if unchanged vs committed
 //         if (next === this._committedValue) {
 //             this.input.value = this._committedValue;
@@ -852,8 +851,7 @@
 //
 //         const next = this.select.value;
 //
-//         console.log(`Committing ${next} from UI`);
-//
+// //
 //         // no-op if unchanged vs committed
 //         if (next === this._committedValue) {
 //             this.select.value = this._committedValue;
@@ -2501,6 +2499,15 @@ export class TableCell {
         this.element.textContent = value;
     }
 
+    /** Send a value the person entered to Python, where it arrives as cell.update_request(value) */
+    _sendEdit(value) {
+        this.table?.callbacks?.get('event')?.call({
+            id: this.table.id,
+            event: 'cell_edit',
+            data: {row_id: this.row, column_id: this.column, value, cell_id: this.id},
+        });
+    }
+
     destroy() {
 
     }
@@ -2685,7 +2692,6 @@ export class TextInputCell extends TableCell {
         if (!this.input) return;
 
         const next = this.input.value;
-        console.log(`Committing ${next} from UI`);
 
         if (next === this._committedValue) {
             this.input.value = this._committedValue;
@@ -3081,8 +3087,8 @@ export class CheckboxCell extends TableCell {
     }
 
     on_change(checked) {
-        console.log(`CheckboxCell (${this.row}, ${this.column}) => ${checked}`);
         this.update(checked);
+        this._sendEdit(checked);
     }
 
     draw_cell(container) {
@@ -3193,8 +3199,7 @@ export class SelectColumn extends TableColumn {
 //         if (!this.select) return;
 //
 //         const next = this.select.value;
-//         console.log(`Committing ${next} from UI`);
-//
+// //
 //         if (next === this._committedValue) {
 //             this.select.value = this._committedValue;
 //             this.select.blur();
@@ -3393,7 +3398,7 @@ export class SelectCell extends TableCell {
     }
 
     on_select(value) {
-        console.log(`Selected value: ${value}`);
+        this._sendEdit(value);
     }
 
     _ensureMenuExists() {
@@ -3730,7 +3735,7 @@ export class MultiSelectCell extends TableCell {
     }
 
     on_select(values) {
-        console.log(`Selected values: ${values}`);
+        this._sendEdit(values);
     }
 
     _ensureMenuExists() {
@@ -4082,7 +4087,7 @@ export class SliderCell extends TableCell {
     }
 
     on_value_change(value) {
-        console.log(`SliderCell (${this.row}, ${this.column}) => ${value}`);
+        this._sendEdit(value);
     }
 
     _computeNumberMeta(cfg) {
@@ -4906,7 +4911,18 @@ export class Table extends Widget {
         super.configureElement(element);
     }
 
+    /**
+     * Add a column: a TableColumn, or (from Python) {id, config, cells: {row_id: cell_config}}.
+     * Rows that exist already get a cell for the new column (the given cell config, else the column default).
+     */
     add_column(column) {
+        let cells = {};
+        if (!(column instanceof TableColumn)) {
+            const {id, config = {}} = column || {};
+            cells = column?.cells || {};
+            const column_type = COLUMN_MAPPING[config.type] ?? TableColumn;
+            column = new column_type(id, config);
+        }
         if (column.id in this.columns) {
             console.error(`Column with id ${column.id} already exists.`);
             return;
@@ -4914,8 +4930,44 @@ export class Table extends Widget {
         this.columns[column.id] = column;
         column.table = this;
 
+        // backfill the rows that are already there
+        let backfilled = false;
+        for (const row of Object.values(this.rows)) {
+            if (row.cells.some(cell => cell.column === column.id)) continue;
+            const cfg = cells[row.id] || {};
+            const cell_type = CELL_MAPPING[cfg.column_type ?? column.configuration?.type] ?? TableCell;
+            const cell = new cell_type(
+                cfg.id ?? `r-${row.id}_c-${column.id}`,
+                row.id,
+                column.id,
+                cfg.value !== undefined ? cfg.value : (column.configuration?.default_value ?? null),
+                cfg.overwrites ?? {}
+            );
+            row.add_cell(cell);
+            backfilled = true;
+        }
+
         this._draw_header();
         this._sync_colgroup();
+        if (backfilled || this.items.length) this._redraw_body();
+    }
+
+    /** Remove a column and its cells. Accepts the column id or {id}. */
+    delete_column(column) {
+        const id = (column && typeof column === 'object') ? column.id : column;
+        if (!(id in this.columns)) return;
+        delete this.columns[id];
+
+        for (const row of Object.values(this.rows)) {
+            for (const cell of row.cells.filter(c => c.column === id)) {
+                if (typeof cell.destroy === 'function') cell.destroy();
+            }
+            row.cells = row.cells.filter(c => c.column !== id);
+        }
+
+        this._draw_header();
+        this._sync_colgroup();
+        this._redraw_body();
     }
 
     /* ------------------------------------------ Groups / Rows (new) ------------------------------------------ */
@@ -4932,9 +4984,35 @@ export class Table extends Widget {
         this.items.push(group);
     }
 
-    add_group_from_config({id, config}) {
+    /** A group added from Python ({id, config}); the rows it already holds come along in config.rows */
+    add_group_from_config({id, config = {}}) {
+        if (id in this.groups) {
+            console.error(`Group with id ${id} already exists.`);
+            return;
+        }
         const g = new TableGroup(id, config);
         this.add_group(g);
+        for (const rCfg of (config.rows ?? [])) {
+            const row = TableRow.from_config(rCfg.id, rCfg);
+            this.add_row(row, {group_id: g.id});
+        }
+        this._redraw_body();
+    }
+
+    /** Remove a group together with its rows. Accepts the group id or {id}. */
+    delete_group(group) {
+        const id = (group && typeof group === 'object') ? group.id : group;
+        const g = this.groups[id];
+        if (!g) return;
+        for (const row of [...g.rows]) {
+            for (const cell of row.cells) {
+                if (cell && typeof cell.destroy === "function") cell.destroy();
+            }
+            delete this.rows[row.id];
+        }
+        g.rows = [];
+        delete this.groups[id];
+        this.items = this.items.filter(it => it !== g);
         this._redraw_body();
     }
 

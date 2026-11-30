@@ -119,15 +119,21 @@
 }
 
 /* === TERMINAL HIDDEN ============================================================================================== */
-/* The bottom row stays, for the buttons in it, but only as tall as they need; the pages get the space. */
+/* The terminal goes away; the buttons next to it (settings, commands, stop) stay, in a row only as tall as they
+   need, and the pages get the space. Output still arrives and is there again when the terminal is shown. */
 html.app-no-terminal:not(.app-portrait) {
-    --terminal-height: 10%;
-    --content-height: 76%;
+    --terminal-height: 11%;
+    --content-height: 75%;
 }
 
 html.app-no-terminal .app-terminal:not(.terminal-expanded) {
-    overflow: hidden;
-    justify-content: flex-end;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* the navigation is placed by name, so that it keeps its place whatever else changes in the grid */
+.app-navigation {
+    grid-area: navigation;
 }
 
 /* === PORTRAIT ===================================================================================================== */

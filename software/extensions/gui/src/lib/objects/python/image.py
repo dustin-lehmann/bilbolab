@@ -58,14 +58,22 @@ class ImageWidget(Widget):
         # call through setter
         self.image = image
 
+    # URLs (and data URIs) are given to the browser as they are, even with parse_local_image=True
+    _URL_PREFIXES = ('http://', 'https://', 'data:', 'blob:', '//')
+
     @property
     def image(self) -> str | list:
         return self._image
 
     @image.setter
     def image(self, new_image: str | list):
+        """Set the image; an open page shows it right away."""
+        self.updateConfig(image=new_image)
+
+    def _parseImage(self, new_image: str | list):
         # If it's a file path and we want to parse locally, produce a data-URI
-        if isinstance(new_image, str) and self.config.get('parse_local_image', False):
+        if (isinstance(new_image, str) and self.config.get('parse_local_image', False)
+                and not new_image.strip().lower().startswith(self._URL_PREFIXES)):
             try:
                 with Image.open(new_image) as img:
                     # convert everything to RGBA so browsers handle transparency consistently
@@ -73,21 +81,25 @@ class ImageWidget(Widget):
                     buffer = io.BytesIO()
                     img.save(buffer, format='PNG')
                     b64 = base64.b64encode(buffer.getvalue()).decode('ascii')
-                    uri = f"data:image/png;base64,{b64}"
-                    self._image = uri
+                    return f"data:image/png;base64,{b64}"
             except Exception as e:
                 raise ValueError(f"Could not load or parse image '{new_image}': {e}")
-        else:
-            # either already a data-URI string, or a numeric array / list
-            self._image = new_image
+        # either a URL / data-URI string, or a numeric array / list
+        return new_image
+
+    def updateConfig(self, **kwargs):
+        # the image is kept on the widget (parsed), not in the config
+        if 'image' in kwargs:
+            self._image = self._parseImage(kwargs.pop('image'))
+        super().updateConfig(**kwargs)
 
     def getConfiguration(self) -> dict:
         """
         Returns the full config payload your JS widget will need.
         """
         payload = {
+            **self.config,
             'image': self._image,
-            **self.config
         }
         return payload
 
@@ -154,7 +166,7 @@ def _bytes_to_data_uri(raw: bytes, mime: str = "image/png") -> str:
 @dataclasses.dataclass
 class UpdatableImageWidgetConfig(WidgetConfig):
     background_color: Any = 'transparent'
-    fit: str = 'fill'  # 'cover', 'contain', 'fill'
+    fit: str = 'contain'  # 'cover', 'contain', 'fill' ('fill' stretches the image to the widget's aspect ratio)
     title: Any = None
     clickable: bool = False
 

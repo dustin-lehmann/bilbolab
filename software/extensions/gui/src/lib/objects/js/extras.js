@@ -16,6 +16,20 @@ import {getColor} from "../../helpers.js";
 /* === CONFIRM BUTTON =============================================================================================== */
 export class ConfirmButtonWidget extends ButtonWidget {
 
+    constructor(id, config = {}) {
+        super(id, config);
+        // React to every click at once: the button waits for a second, deliberate click anyway. With the normal
+        // delay a fast pair of clicks counted as a double click and neither armed nor confirmed the button.
+        this.clickDelay = 0;
+    }
+
+    // A double or long click must not get around the confirmation; the first click of a pair already armed it
+    handleDoubleClick() {
+    }
+
+    handleLongClick() {
+    }
+
     handleClick() {
         if (!this._armed) {
             this._arm();
@@ -51,9 +65,15 @@ export class ConfirmButtonWidget extends ButtonWidget {
     configureElement(element) {
         super.configureElement(element);
         element.classList.add('confirmButton');
-        // the label was rebuilt by the button; an armed state does not survive that
-        this._armed = false;
-        element.classList.remove('is-armed');
+        // the label was rebuilt by the button: keep an armed button armed, with the new texts
+        if (this._armed) {
+            const label = element.querySelector('.buttonLabel');
+            if (label) {
+                this._normalText = label.textContent;
+                label.textContent = this.configuration.confirm_text || 'Click again to confirm';
+            }
+            element.classList.add('is-armed');
+        }
     }
 }
 
@@ -69,10 +89,22 @@ export class SparklineNumberWidget extends DigitalNumberWidget {
         // otherwise squeeze quiet periods out of the picture.
         if (!this._sampler) {
             this._history = [];
-            const period = Math.max(50, Number(this.configuration.sample_period) || 250);
-            this._sampler = setInterval(() => this._sample(), period);
+            this._startSampler();
             this._sample();
+        } else if (this._samplerPeriod !== this._period()) {
+            // sample_period was changed with updateConfig(): restart the clock, keep the trace
+            this._startSampler();
         }
+    }
+
+    _period() {
+        return Math.max(50, Number(this.configuration.sample_period) || 250);
+    }
+
+    _startSampler() {
+        clearInterval(this._sampler);
+        this._samplerPeriod = this._period();
+        this._sampler = setInterval(() => this._sample(), this._samplerPeriod);
     }
 
     _sample() {
@@ -320,7 +352,12 @@ export class LogViewerWidget extends Widget {
     }
 
     updateConfig(config) {
+        const previousLevel = this.configuration.min_level;
         this.configuration = {...this.configuration, ...config};
+        // Python always sends the whole config: only a changed min_level replaces the level the user picked
+        if (config && config.min_level !== undefined && config.min_level !== previousLevel) {
+            this.minLevel = Math.max(0, LOG_LEVELS.indexOf(this.configuration.min_level));
+        }
         this.configureElement(this.element);
     }
 

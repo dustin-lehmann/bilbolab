@@ -14,7 +14,7 @@ class RotaryDialWidgetCallbacks:
 @dataclasses.dataclass
 class RotaryDialWidgetConfig(WidgetConfig):
     title: Any = None
-    titlePosition: str = 'top'  # 'top' or 'left'
+    title_position: str = 'top'  # 'top' or 'left'
     visible: bool = True
     color: Any = '#333'
     dialColor: Any = '#3399FF'
@@ -32,6 +32,7 @@ class RotaryDialWidgetConfig(WidgetConfig):
     maxContinuousUpdatesPerSecond: Any = None
 
     _optional = WidgetConfig._optional + ('min', 'max', 'value', 'increment', 'maxContinuousUpdatesPerSecond',)
+    _aliases = {'titlePosition': 'title_position'}
 
 
 class RotaryDialWidget(Widget):
@@ -63,9 +64,9 @@ class RotaryDialWidget(Widget):
         if self.config.get('title') is None:
             self.config['title'] = self.id
 
-        # Enforce a valid titlePosition
-        tp = self.config.get('titlePosition', 'top')
-        self.config['titlePosition'] = 'left' if tp == 'left' else 'top'
+        # Enforce a valid title position
+        tp = self.config.get('title_position', 'top')
+        self.config['title_position'] = 'left' if tp == 'left' else 'top'
 
         # Numeric metadata
         self.increment = increment

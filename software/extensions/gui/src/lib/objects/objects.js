@@ -952,6 +952,8 @@ export class Widget extends GUI_Object {
             // A right-click shows the widget's explanation immediately, without waiting for the hover delay
             clearTimeout(this.tooltipShowTimer);
             this.showHoverTooltip();
+            // widgets that report right clicks to Python (buttons) implement handleRightClick()
+            if (typeof this.handleRightClick === 'function') this.handleRightClick(ev);
             if (this.configuration.show_context_menu) {
                 document.querySelectorAll(".context-menu")
                     .forEach(menuEl => (menuEl.style.display = "none"));

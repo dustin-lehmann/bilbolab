@@ -381,6 +381,19 @@ class Logger:
         # Check if the underlying logger has already been configured.
         if getattr(self._logger, '_custom_initialized', False):
             self.setLevel(level)
+            if not hasattr(self, 'formatter'):
+                # Configured by another Logger object for the same name, e.g. one of another copy of this module
+                # (bilbolab_gui.utils and BilboLab's core.utils in one program): share its handler and formatter.
+                handler = next((h for h in self._logger.handlers if isinstance(h, logging.StreamHandler)), None)
+                if handler is None:
+                    handler = logging.StreamHandler()
+                    handler.setFormatter(CustomFormatter())
+                    self._logger.addHandler(handler)
+                if not hasattr(handler.formatter, 'setFileName'):
+                    handler.setFormatter(CustomFormatter())
+                self.stream_handler = handler
+                self.formatter = handler.formatter
+                self.color = color
             return
 
         self.setLevel(level)

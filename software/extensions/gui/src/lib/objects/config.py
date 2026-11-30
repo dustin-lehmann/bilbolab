@@ -51,6 +51,10 @@ class ConfigBase:
     # Options that are left to the frontend's own default while they are None (see WidgetConfig).
     _optional = ()
 
+    # Other spellings of an option, {alias: option}; e.g. a camelCase name an older version declared but the browser
+    # never read. Both are accepted, and the value always ends up in the option the browser reads.
+    _aliases = {}
+
     def __post_init__(self):
         self._extra = {}  # options that are not declared (yet) but were passed anyway
 
@@ -91,6 +95,7 @@ class ConfigBase:
 
         unknown = []
         for key, value in kwargs.items():
+            key = cls._aliases.get(key, key)
             if key in names:
                 setattr(config, key, value)
             elif key in cls._passthrough:
@@ -160,16 +165,19 @@ class ConfigBase:
 
     def __contains__(self, key) -> bool:
         # An option that is left to the frontend (None) counts as absent, as it was with the old dict configs.
+        key = self._aliases.get(key, key)
         if key in self.field_names():
             return not (key in self._optional and getattr(self, key) is None)
         return key in self._extra
 
     def __getitem__(self, key: str) -> Any:
+        key = self._aliases.get(key, key)
         if key in self.field_names():
             return getattr(self, key)
         return self._extra[key]
 
     def __setitem__(self, key: str, value: Any):
+        key = self._aliases.get(key, key)
         if key in self.field_names():
             setattr(self, key, value)
         else:

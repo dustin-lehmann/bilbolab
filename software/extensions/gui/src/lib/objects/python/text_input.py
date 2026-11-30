@@ -25,7 +25,6 @@ class InputWidgetConfig(WidgetConfig):
     color: Any = "transparent"
     text_color: Any = dataclasses.field(default_factory=lambda: [1, 1, 1])
     inputFieldColor: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.8])
-    inputFieldTextColor: Any = dataclasses.field(default_factory=lambda: [0, 0, 0])
     inputFieldFontSize: int | float = 11
     inputFieldAlign: str = "center"
     inputFieldWidth: str = "100%"
@@ -34,10 +33,10 @@ class InputWidgetConfig(WidgetConfig):
 
     # Options declared only by the frontend (InputWidget in src/lib/objects/js/text.js). None: the frontend default applies.
     inputFieldtext_color: Any = None
-    titlePosition: Any = None
     value: Any = None
 
-    _optional = WidgetConfig._optional + ('inputFieldtext_color', 'titlePosition', 'value',)
+    _optional = WidgetConfig._optional + ('inputFieldtext_color', 'value',)
+    _aliases = {'inputFieldTextColor': 'inputFieldtext_color', 'titlePosition': 'title_position'}
     # `tooltip` is a common option; when it is not given, the constructor sets it to the datatype
 
 

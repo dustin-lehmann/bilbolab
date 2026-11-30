@@ -325,7 +325,8 @@ class RT_Plot_Backend:
 
             self.y_axes[id] = y_axis
 
-        self._send_to_frontend("add_y_axis", y_axis.get_config())
+        # same shape as update_y_axis: the frontend reads payload.id and payload.config
+        self._send_to_frontend("add_y_axis", {"id": id, "config": y_axis.get_config()})
 
         y_axis.callbacks.update.register(self._update_y_axis_callback,
                                          inputs={'id': id},
@@ -514,10 +515,9 @@ class RT_Plot_Widget(Widget):
         if server_host is None:
             server_host = 'localhost'
 
-        self.plot = RT_Plot_Backend(f"{widget_id}_plot",
-                                    server_host=server_host,
-                                    **plot_config or {},
-                                    **kwargs)
+        # a key given both in plot_config and as a keyword argument: the keyword argument wins
+        self.plot = RT_Plot_Backend(f"{self.id}_plot",
+                                    **{'server_host': server_host, **(plot_config or {}), **kwargs})
         self.plot.start()
 
     def getConfiguration(self) -> dict:

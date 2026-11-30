@@ -19,10 +19,11 @@ from __future__ import annotations
 import dataclasses
 from typing import Any
 
+from core.utils.callbacks import callback_definition, CallbackContainer
 from core.utils.uuid_utils import generate_uuid
 from extensions.gui.src.lib.messages import AddMessage, AddMessageData, RemoveMessage, RemoveMessageData
 from extensions.gui.src.lib.objects.config import WidgetConfig
-from extensions.gui.src.lib.objects.objects import Widget, Widget_Group, as_widget
+from extensions.gui.src.lib.objects.objects import Widget, Widget_Group, Widget_Callbacks, as_widget
 
 
 # === NODE =============================================================================================================
@@ -144,8 +145,17 @@ class Grid(Widget_Group):
             height: int = 1) -> Widget:
         return self.addWidget(child, row=row, column=column, width=width, height=height)
 
-    def remove(self, child: Widget):
+    def remove(self, child: Widget | str):
+        child_id = child if isinstance(child, str) else child.id
+        if child_id not in self.objects:
+            raise ValueError(f"Grid '{self.id}' has no child with the id '{child_id}'")
+        child = self.objects[child_id]
         self.removeWidget(child)
+        child.onDelete()
+
+    def clear(self):
+        for child in list(self.objects.values()):
+            self.remove(child)
 
 
 # === STACK ============================================================================================================
@@ -186,14 +196,27 @@ class CollapsibleConfig(NodeConfig):
     header_height: int = 28  # px
 
 
+@callback_definition
+class CollapsibleCallbacks(Widget_Callbacks):
+    toggled: CallbackContainer  # toggled(collapsed: bool), when the user clicks the header
+
+
 class Collapsible(Node):
-    """A header bar that shows or hides its single child. Use a Stack or Grid as the child to hold more."""
+    """
+    A header bar that shows or hides its single child. Use a Stack or Grid as the child to hold more.
+
+    In a Stack a collapsed node shrinks to its header. In a Grid the cell keeps its size (grid rows are fixed).
+
+        collapsible.callbacks.toggled.register(lambda collapsed: ...)
+    """
     type = 'collapsible'
     Config = CollapsibleConfig
     config: CollapsibleConfig
+    callbacks: CollapsibleCallbacks
 
     def __init__(self, node_id: str | None = None, child=None, **kwargs):
         super().__init__(node_id, **kwargs)
+        self.callbacks = CollapsibleCallbacks()
         if not self.config.title:
             self.config.title = self.id
         if child is not None:
@@ -213,7 +236,9 @@ class Collapsible(Node):
 
     def handleEvent(self, message, sender=None) -> None:
         if message.get('event') == 'toggle':
-            self.config.collapsed = bool(message.get('data', {}).get('collapsed', False))
+            collapsed = bool((message.get('data') or {}).get('collapsed', False))
+            self.config.collapsed = collapsed
+            self.callbacks.toggled.call(collapsed)
 
 
 # === TABS =============================================================================================================
@@ -225,15 +250,33 @@ class TabsConfig(NodeConfig):
     active: str | None = None  # id of the child that is shown first; None: the first one
 
 
+@callback_definition
+class TabsCallbacks(Widget_Callbacks):
+    changed: CallbackContainer  # changed(child: Widget, title: str), when the user selects another tab
+
+
 class Tabs(Node):
     """
     One child visible at a time, chosen with a tab bar. A tab can hold any widget or node.
 
         tabs.add(grid, title='Control', icon='🎮')
+        tabs.callbacks.changed.register(lambda child, title: ...)
     """
     type = 'tabs'
     Config = TabsConfig
     config: TabsConfig
+    callbacks: TabsCallbacks
+
+    def __init__(self, node_id: str | None = None, **kwargs):
+        super().__init__(node_id, **kwargs)
+        self.callbacks = TabsCallbacks()
+
+    @property
+    def active_child(self) -> Widget | None:
+        """The child that is shown (the first one when none was selected yet)."""
+        if self.config.active in self.children:
+            return self.children[self.config.active]
+        return next(iter(self.children.values()), None)
 
     def _placement(self, child, title: str | None = None, icon: str | None = None) -> dict:
         return {'title': title if title is not None else child.id, 'icon': icon}
@@ -247,4 +290,9 @@ class Tabs(Node):
 
     def handleEvent(self, message, sender=None) -> None:
         if message.get('event') == 'tab_selected':
-            self.config.active = message.get('data', {}).get('id')
+            child_id = (message.get('data') or {}).get('id')
+            previous = self.active_child
+            self.config.active = child_id
+            child = self.children.get(child_id)
+            if child is not None and child is not previous:
+                self.callbacks.changed.call(child, child.parent_config.get('title', child.id))

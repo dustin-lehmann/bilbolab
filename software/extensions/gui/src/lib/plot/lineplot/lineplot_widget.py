@@ -635,6 +635,7 @@ class XAxis:
 class YAxis:
     id: str
     config: Dict[str, Any] = field(default_factory=lambda: copy.deepcopy(DEFAULT_Y))
+    _plot_ref: LinePlot | None = None  # for live updates
 
     def __post_init__(self):
         self.config = _merge(DEFAULT_Y, self.config, {'id': self.id})
@@ -642,6 +643,14 @@ class YAxis:
     def set(self, **kwargs) -> "YAxis":
         YAxisConfig.check(kwargs, owner=f"y axis '{self.id}'")
         self.config = _merge(self.config, kwargs, {'id': self.id})
+        # Push to frontend if bound
+        if self._plot_ref and self._plot_ref.widget:
+            self._plot_ref.widget.executePlotFunction(
+                path=self._plot_ref.id,
+                function_name='updateYAxis_interface',
+                arguments=self.config,
+                spread_args=False
+            )
         return self
 
 
@@ -696,10 +705,10 @@ class Series:
             self._points.append(pair)
             batch.append(pair)
         if batch and self.plot.widget:
-            # Reuse setValues_interface which appends internally on JS side
+            # append in the browser (setValues_interface would replace the points with the batch)
             self.plot.widget.executePlotFunction(
                 path=self.uid,
-                function_name='setValues_interface',
+                function_name='addValues_interface',
                 arguments=batch,
                 spread_args=False
             )
@@ -765,7 +774,7 @@ class LinePlot:
         # y-axes
         self.y_axes: Dict[str, YAxis] = {}
         for yid, ycfg in (self._config.get('y_axes') or {}).items():
-            self.y_axes[yid] = YAxis(yid, _merge(DEFAULT_Y, ycfg, {'id': yid}))
+            self.y_axes[yid] = YAxis(yid, _merge(DEFAULT_Y, ycfg, {'id': yid}), _plot_ref=self)
         # series & lines
         self._series: Dict[str, Series] = {}
         self._lines: List[LineSegment] = []
@@ -773,19 +782,22 @@ class LinePlot:
     # ---- plot-level config ---------------------------------------------------
 
     def set_title(self, title: str) -> "LinePlot":
-        self._config['title'] = title
-        return self
+        return self.set_theme(title=title)
 
     def set_theme(self, **kwargs) -> "LinePlot":
+        """Change plot-level options (title, legend, grid, colors, ...). An open page applies them at once."""
         LinePlotConfig.check(kwargs, owner=f"line plot '{self.id}'")
         self._config = _merge(self._config, kwargs)
+        if self.widget:
+            self.widget.executePlotFunction(path=self.id, function_name='setTheme_interface',
+                                            arguments=kwargs, spread_args=False)
         return self
 
     # ---- Y axes --------------------------------------------------------------
 
     def add_y_axis(self, axis_id: str, **kwargs) -> YAxis:
         YAxisConfig.check(kwargs, owner=f"y axis '{axis_id}'")
-        y = YAxis(axis_id, kwargs)
+        y = YAxis(axis_id, kwargs, _plot_ref=self)
         self.y_axes[axis_id] = y
         # live add to frontend
         if self.widget:
@@ -936,26 +948,21 @@ class LinePlotWidget(Widget):
     def __init__(self, widget_id: str, plot_config=None, **kwargs):
         super().__init__(widget_id, **kwargs)
 
+        # The widget's look, which everything in plot_config overrides (before, only 'title' was taken from it)
         plot_default_config = {
-            'title': ''
+            'title': '',
+            'legend_position': 'bottom',
+            'grid_line_style': 'dotted',
+            'border_color': (0.4, 0.4, 0.4, 1),
+            'border_width': 1,
         }
-
-        if plot_config is None:
-            plot_config = {}
-
-        plot_config = update_dict(plot_default_config, plot_config, kwargs, allow_add=False)
-
+        plot_config = dict(plot_config or {})
+        if kwargs.get('title') is not None and 'title' not in plot_config:  # LinePlotWidget('id', title='...')
+            plot_config['title'] = kwargs['title']
+        plot_config = {**plot_default_config, **plot_config}
 
         self.plot = LinePlot(f"{widget_id}_plot", **plot_config)
         self.plot.widget = self
-
-        self.plot.set_title(plot_config['title'])
-        self.plot.set_theme(
-            legend_position='bottom',
-            grid_line_style='dotted',
-            border_color=(0.4, 0.4, 0.4, 1),
-            border_width=1,
-        )
 
         # # Demo content (can be removed in production)
         # self.plot.set_title("Demo Plot (seeded in LinePlotWidget)")

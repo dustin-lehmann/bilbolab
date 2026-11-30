@@ -68,6 +68,17 @@ function _chooseBestMime() {
 
 
 /* ================================================================================================================== */
+
+/**
+ * The address to reach the scene's websocket at. A host like "localhost" only works in a browser on the computer
+ * that runs Python; on a tablet or phone it would point at the device itself. In that case the address the page
+ * was loaded from is used, which is the computer running Python.
+ */
+function pageReachableHost(host) {
+    const local = !host || ['localhost', '127.0.0.1', '0.0.0.0', '::1'].includes(host);
+    return local ? window.location.hostname : host;
+}
+
 export class Babylon extends Scene {
     is_recording = false;
     // Sliding-window message rate tracker (5s window)
@@ -686,7 +697,7 @@ export class Babylon extends Scene {
 
     /* === PRIVATE METHODS ========================================================================================== */
     _initializeWebsocket() {
-        this.websocket = new Websocket({host: this.config.websocket_host, port: this.config.websocket_port});
+        this.websocket = new Websocket({host: pageReachableHost(this.config.websocket_host), port: this.config.websocket_port});
         this.websocket.on('message', this._handleMessage.bind(this));
         this.websocket.on('connected', this._onWebsocketConnect.bind(this));
         this.websocket.on('close', this._onWebsocketDisconnected.bind(this));
@@ -2287,7 +2298,7 @@ export class BabylonContainer {
         button_popout.attach(button_container);
 
         button_popout.callbacks.get('click').register(() => {
-            const host = this.configuration.websocket_host || this.babylon.config.websocket_host || 'localhost';
+            const host = pageReachableHost(this.configuration.websocket_host || this.babylon.config.websocket_host);
             const port = this.configuration.websocket_port || this.babylon.config.websocket_port || '9000';
             const title = this.configuration.title || 'Babylon Visualization';
             const id = this.babylon.id;

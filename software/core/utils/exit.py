@@ -1,321 +1,247 @@
+"""
+Shutdown callbacks for the whole program: functions that must run when it ends, whether by Ctrl-C, a termination
+signal (SIGTERM; SIGHUP is PyCharm's stop button; Ctrl-Break on Windows) or normally.
+
+Works on Linux, macOS and Windows; signals a system does not have (SIGHUP and SIGALRM on Windows) are left out.
+
+    register_exit_callback(robot.stop, priority=10)    # a higher priority runs earlier
+
+How it behaves:
+
+- Importing this module changes nothing. The signal handler is installed when the first callback is registered
+  from the main thread, or by install_exit_handler().
+- It is installed only for signals that still have Python's default handler. A handler the program installed
+  itself is never replaced; a warning then says that the callbacks run on a normal exit, or when that handler
+  calls run_exit_callbacks().
+- All copies of this module in one process (bilbolab_gui.utils.exit, BilboLab's core.utils.exit, ...) share one
+  list of callbacks and one handler. All callbacks run, ordered by priority, whichever copy was imported first.
+- On a signal the callbacks run once, then the process ends at once (os._exit), so no thread can keep it alive.
+  On a normal end they run from atexit, and the exit code is kept.
+- Each callback gets at most CALLBACK_TIMEOUT seconds, all of them together at most TOTAL_TIMEOUT. Errors and
+  timeouts are always printed, never swallowed.
+
+Methods of objects are kept as weak references: the method of an object that was deleted is not called.
+"""
 import atexit
-import inspect
-import signal
-import weakref
-import threading
-import sys
 import os
+import signal
+import sys
+import threading
 import time
+import types
+import weakref
 
-"""
-This module provides a module-wide exit callback registry that allows you to register
-exit callbacks from any thread. Every registered callback is stored as a weak reference,
-so that if the owning object is garbage collected the callback will not be invoked.
-
-Callbacks are registered via the function:
-    register_exit_callback(callback, priority=1)
-
-Callbacks are expected to have the signature:
-    callback(signum, frame)
-where signum and frame are provided if the exit is triggered via a signal, or may be None
-if the exit is normal.
-
-The global exit handler is automatically registered in the main thread for SIGINT (Ctrl-C),
-and SIGTERM (termination signal), and SIGHUP (PyCharm Stop). Also, it is registered via
-the atexit module to trigger upon normal interpreter shutdown. When the exit handler fires,
-it sorts callbacks in descending order (highest priority first) and calls each one safely.
-"""
-
-# --- Global Callback Registry ---
-# A list of tuples: (priority, weakref to callback).
-_global_exit_callbacks = []
-_global_exit_callbacks_lock = threading.Lock()
-_global_exit_called = False  # Guard flag to prevent duplicate execution.
-
-_EXIT_CALLBACK_TIMEOUT = 3
+CALLBACK_TIMEOUT = 3.0      # seconds for one callback
+TOTAL_TIMEOUT = 10.0        # seconds for all of them
 
 DEBUG_OUTPUTS = False
+
+_SIGNALS = tuple(getattr(signal, name) for name in ('SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK') if hasattr(signal, name))
+_SHARED_NAME = '_bilbolab_exit_registry'
+
+
+# === SHARED STATE =====================================================================================================
+def _shared():
+    """The state all copies of this module use, kept in sys.modules so every copy finds the same one."""
+    state = sys.modules.get(_SHARED_NAME)
+    if state is None:
+        state = types.ModuleType(_SHARED_NAME, 'Shutdown callbacks shared by all copies of the exit module')
+        state.version = 1
+        state.callbacks = []        # (priority, order of registration, weak reference)
+        state.counter = 0
+        state.lock = threading.RLock()
+        state.done = False          # the callbacks were started
+        state.finished = False      # ... and are through
+        state.atexit = False        # the atexit hook is registered
+        state.warned = False        # the warning about a foreign handler was printed
+        sys.modules[_SHARED_NAME] = state
+    return state
+
+
+_state = _shared()
+
+
+def _log(text):
+    print(f"[exit] {text}", file=sys.stderr, flush=True)
+
+
+# === REGISTERING ======================================================================================================
+def register_exit_callback(callback, priority=1):
+    """
+    Register a function that runs once when the program ends. It is called without arguments.
+
+    :param callback: a function, or a method of an object (kept as a weak reference: when the object is deleted,
+                     its method is not called)
+    :param priority: higher runs earlier; equal priorities run in the order they were registered
+    """
+    if not callable(callback):
+        raise ValueError("Provided callback is not callable.")
+    # Methods of objects are held weakly, so registering does not keep an object alive. Plain functions (also
+    # lambdas and local functions, which nothing else may hold) are kept.
+    try:
+        if getattr(callback, '__self__', None) is not None and not isinstance(callback.__self__, types.ModuleType):
+            reference = weakref.WeakMethod(callback)
+        else:
+            reference = lambda: callback  # noqa: E731
+    except TypeError:
+        reference = lambda: callback  # noqa: E731
+
+    with _state.lock:
+        _state.counter += 1
+        _state.callbacks.append((priority, _state.counter, reference))
+    if DEBUG_OUTPUTS:
+        _log(f"registered {_name(callback)} (priority {priority})")
+
+    if threading.current_thread() is threading.main_thread():
+        install_exit_handler()
+
+
+def install_exit_handler() -> bool:
+    """
+    Install the handler for Ctrl-C, SIGTERM and SIGHUP where Python's default is still in place, and the atexit
+    hook. Must be called from the main thread. Returns False if another handler was found and left in place.
+    """
+    if threading.current_thread() is not threading.main_thread():
+        return False
+    with _state.lock:
+        if not _state.atexit:
+            atexit.register(_on_normal_exit)
+            _state.atexit = True
+        foreign = []
+        for sig in _SIGNALS:
+            current = signal.getsignal(sig)
+            if getattr(current, '_bilbolab_exit', False):
+                continue                                    # ours, possibly installed by another copy
+            if current in (signal.default_int_handler, signal.SIG_DFL, None):
+                signal.signal(sig, _on_signal)
+            elif current is signal.SIG_IGN:
+                continue                                    # ignored on purpose (e.g. SIGHUP under nohup)
+            else:
+                foreign.append(signal.Signals(sig).name)
+        if foreign and not _state.warned:
+            _state.warned = True
+            _log(f"The program has its own handler for {', '.join(foreign)} and it is left in place. Registered "
+                 f"shutdown callbacks run on a normal exit, or when that handler calls run_exit_callbacks().")
+        return not foreign
+
+
+# === RUNNING ==========================================================================================================
+def run_exit_callbacks() -> bool:
+    """
+    Run all registered callbacks once, highest priority first. Safe to call from any thread and from a signal
+    handler of your own. Returns False if they had already run.
+    """
+    with _state.lock:
+        if _state.done:
+            return False
+        _state.done = True
+        entries = sorted(_state.callbacks, key=lambda entry: (-entry[0], entry[1]))
+
+    deadline = time.monotonic() + TOTAL_TIMEOUT
+    for priority, _, reference in entries:
+        try:
+            callback = reference()
+        except Exception:
+            callback = None
+        if callback is None:
+            continue
+        name = _name(callback)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            _log(f"no time left ({TOTAL_TIMEOUT:.0f} s for all): {name} was not called")
+            continue
+        if DEBUG_OUTPUTS:
+            _log(f"calling {name} (priority {priority})")
+        _call(callback, name, min(CALLBACK_TIMEOUT, remaining))
+    _state.finished = True
+    return True
+
+
+class _Timeout(Exception):
+    pass
+
+
+def _raise_timeout(signum, frame):
+    raise _Timeout()
+
+
+def _call(callback, name, timeout):
+    """Call one callback with a time limit; report errors and timeouts."""
+    alarm = (threading.current_thread() is threading.main_thread() and hasattr(signal, 'setitimer')
+             and hasattr(signal, 'SIGALRM'))       # not on Windows: there the helper thread below is used
+    if alarm:
+        # main thread (signal handler, atexit): a timer signal interrupts a callback that takes too long
+        previous = signal.signal(signal.SIGALRM, _raise_timeout)
+        signal.setitimer(signal.ITIMER_REAL, timeout)
+        try:
+            callback()
+        except _Timeout:
+            _log(f"{name} did not finish within {timeout:.1f} s; going on without it")
+        except BaseException as e:
+            _log(f"{name} failed: {type(e).__name__}: {e}")
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous)
+        return
+
+    # another thread: run it in a helper thread and stop waiting after the timeout
+    errors = []
+
+    def target():
+        try:
+            callback()
+        except BaseException as e:
+            errors.append(e)
+
+    helper = threading.Thread(target=target, name=f'exit: {name}', daemon=True)
+    helper.start()
+    helper.join(timeout)
+    if helper.is_alive():
+        _log(f"{name} did not finish within {timeout:.1f} s; going on without it")
+    elif errors:
+        _log(f"{name} failed: {type(errors[0]).__name__}: {errors[0]}")
+
+
+def _name(callback):
+    owner = getattr(callback, '__self__', None)
+    name = getattr(callback, '__qualname__', None) or repr(callback)
+    if owner is not None and getattr(owner, 'id', None) is not None:
+        return f"{name} ({owner.id})"
+    return name
+
+
+# === ENDING ===========================================================================================================
+def _on_signal(signum, frame):
+    """Ctrl-C, SIGTERM, SIGHUP: run the callbacks, then end the process at once."""
+    if _state.done and not _state.finished:
+        return              # a second signal while they run: let them finish (they have time limits)
+    if DEBUG_OUTPUTS:
+        _log(f"signal {signal.Signals(signum).name}")
+    run_exit_callbacks()
+    os._exit(0)
+
+
+_on_signal._bilbolab_exit = True
+
+
+def _on_normal_exit():
+    """atexit: the program ends normally (or with sys.exit); Python then sets the exit code itself."""
+    run_exit_callbacks()
 
 
 def exit_program(exit_code: int = 0, *, force: bool = True) -> None:
     """
-    Exit the program *cleanly* by running registered exit callbacks once,
-    then terminating the process.
+    End the program from any thread: run the callbacks once, then end the process.
 
-    Args:
-        exit_code: Process exit code.
-        force: If True, always end with os._exit(exit_code) to ensure no
-               non-daemon threads keep the process alive. If False, use
-               sys.exit(exit_code) after callbacks (lets Python unwind).
-
-    Notes:
-        - This is safe to call from any thread.
-        - If called from the main thread, we pass a real frame.
-        - If called from a non-main thread, we pass frame=None.
+    :param force: True ends with os._exit(exit_code), so no thread keeps the process alive; False raises SystemExit
     """
-    global _global_exit_called
-
-    # Ensure only one caller actually performs shutdown.
-    with _global_exit_callbacks_lock:
-        if _global_exit_called:
-            # Another thread/signal already initiated shutdown.
-            if force:
-                os._exit(exit_code)
-            raise SystemExit(exit_code)
-        _global_exit_called = True
-
-    # Provide a best-effort "frame" when called from main thread.
-    frame = None
-    if threading.current_thread() == threading.main_thread():
-        try:
-            frame = sys._getframe(1)
-        except Exception:
-            frame = None
-
-    # Run callbacks.
-    try:
-        _execute_exit_callbacks(signum=None, frame=frame)
-    finally:
-        # End the process.
-        if force:
-            os._exit(exit_code)
-        raise SystemExit(exit_code)
-
-
-def register_exit_callback(callback, priority=1):
-    """
-    Register an exit callback to be executed when the global exit handler is triggered.
-
-    Parameters:
-        callback (callable): A callable with the signature callback(signum, frame).
-                             It will be stored as a weak reference.
-        priority (int): Priority of the callback. Higher values are executed first.
-                        Default is 1.
-
-    Raises:
-        ValueError if callback is not callable.
-    """
-    if not callable(callback):
-        raise ValueError("Provided callback is not callable.")
-
-    try:
-        # For bound methods, use WeakMethod; otherwise, use a normal weak reference.
-        if hasattr(callback, '__self__') and callback.__self__ is not None:
-            callback_ref = weakref.WeakMethod(callback)
-        else:
-            callback_ref = weakref.ref(callback)
-    except TypeError:
-        # Fallback for callables that cannot be weakly referenced.
-        callback_ref = lambda: callback
-
-    with _global_exit_callbacks_lock:
-        # before appending, log exactly who-and-where
-        try:
-            fn = callback.__qualname__
-            src = inspect.getsourcefile(callback)
-            line = inspect.getsourcelines(callback)[1]
-        except Exception:
-            fn, src, line = repr(callback), "<unknown>", 0
-
-        if DEBUG_OUTPUTS:
-            print(f"[ExitHandler] adding {fn!r} (prio={priority}) from {src}:{line}")
-        _global_exit_callbacks.append((priority, callback_ref))
-
-
-class _CallbackTimeout(Exception):
-    pass
-
-
-def _alarm_handler(signum, frame):
-    raise _CallbackTimeout()
-
-
-def _execute_exit_callbacks(signum=None, frame=None):
-    """
-    Execute all registered exit callbacks in descending order of priority.
-    Each one gets at most _EXIT_CALLBACK_TIMEOUT seconds before we give up.
-    """
-    with _global_exit_callbacks_lock:
-        callbacks = list(_global_exit_callbacks)
-
-    if DEBUG_OUTPUTS:
-        print(f"[ExitHandler] about to run {len(callbacks)} callbacks:")
-        for prio, cref in callbacks:
-            cb = cref()
-            print(f"{cb} Prio: {prio}")
-
-    with _global_exit_callbacks_lock:
-        callbacks = list(_global_exit_callbacks)
-
-    callbacks.sort(key=lambda tup: tup[0], reverse=True)
-
-    for priority, callback_ref in callbacks:
-        # resolve the weakref
-        callback = None
-        try:
-            callback = callback_ref()
-        except Exception as e:
-            print(f"[ExitHandler] ❌ error retrieving callback (priority={priority}): {e}")
-            continue
-
-        if callback is None:
-            # it was garbage-collected
-            continue
-
-        # figure out a human-readable name and file/line
-        try:
-            name = getattr(callback, "__qualname__", callback.__name__)
-        except Exception:
-            name = repr(callback)
-        try:
-            srcfile = inspect.getsourcefile(callback) or inspect.getfile(callback)
-            _, lineno = inspect.getsourcelines(callback)
-        except (OSError, TypeError):
-            srcfile = "<unknown>"
-            lineno = 0
-
-        if DEBUG_OUTPUTS:
-            print(f"[ExitHandler {signum}] → calling {name} (priority={priority}) defined at {srcfile}:{lineno}")
-
-        # set up the alarm-based timeout (Unix/POSIX only)
-        old_handler = signal.getsignal(signal.SIGALRM)
-        signal.signal(signal.SIGALRM, _alarm_handler)
-        signal.setitimer(signal.ITIMER_REAL, _EXIT_CALLBACK_TIMEOUT)
-
-        try:
-            callback()
-        except _CallbackTimeout:
-            if DEBUG_OUTPUTS:
-                print(f"[ExitHandler] ⏰ timeout: {name} did not finish within {_EXIT_CALLBACK_TIMEOUT}s, skipping")
-        except Exception as e:
-            if DEBUG_OUTPUTS:
-                print(f"[ExitHandler] ❌ exception in {name}: {e}")
-        finally:
-            # cancel and restore
-            signal.setitimer(signal.ITIMER_REAL, 0)
-            signal.signal(signal.SIGALRM, old_handler)
-
-
-def _global_exit_handler(signum=None, frame=None):
-    """
-    Global exit handler that is triggered either by a signal or via atexit.
-    It safely calls all registered callbacks only once.
-
-    Parameters:
-        signum (int): Signal number if triggered by a signal; otherwise None.
-        frame (frame): The current stack frame if triggered by a signal; otherwise None.
-    """
-    global _global_exit_called
-    if DEBUG_OUTPUTS:
-        print(f"=== ENTER EXIT HANDLER : {signum} Frame: {frame}. Callbacks: {len(list(_global_exit_callbacks))} ===")
-    # traceback.print_stack(frame)
-    if _global_exit_called:
-        return  # Prevent duplicate execution.
-    _global_exit_called = True
-
-    _execute_exit_callbacks(signum, frame)
-
-    # Always do an immediate, hard exit so no threads are left running.
-    if DEBUG_OUTPUTS:
-        print(f"[EXIT HANDLER]: EXIT PROGRAM")
-    os._exit(0)
-
-
-# --- Automatic Registration in the Main Thread ---
-if threading.current_thread() == threading.main_thread():
-    # Register our global exit handler for SIGINT, SIGTERM, and SIGHUP.
-    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
-        signal.signal(sig, lambda signum, frame: _global_exit_handler(signum, frame))
-
-    # Also register our handler with the atexit module for normal shutdown.
-    atexit.register(_global_exit_handler, None, None)
+    run_exit_callbacks()
+    if force:
+        os._exit(exit_code)
+    raise SystemExit(exit_code)
 
 
 def infinite_loop():
     """Block the calling thread forever, sleeping in 1-second intervals."""
     while True:
         time.sleep(1)
-
-
-# --- Example and Simulation Scenarios ---
-if __name__ == '__main__':
-    print("Registering exit callbacks from various contexts...\n")
-
-
-    # Simple functions to use as exit callbacks.
-    def cleanup_low():
-        time.sleep(5)
-        print("Low priority cleanup executed. (priority 1)")
-
-
-    def cleanup_high():
-        print("High priority cleanup executed. (priority 3)")
-
-
-    # Register simple functions.
-    register_exit_callback(cleanup_low, priority=1)
-    register_exit_callback(cleanup_high, priority=3)
-
-
-    # A class with a bound method as exit callback.
-    class MyObject:
-        def __init__(self, name):
-            self.name = name
-            register_exit_callback(self.cleanup, priority=2)
-
-        def cleanup(self):
-            print(f"MyObject '{self.name}' cleanup executed. (priority 2) | signum:")
-
-
-    # Create an instance that registers its cleanup method.
-    obj = MyObject("TestObject")
-
-
-    # Register a callback that deliberately raises an exception to test safety.
-    def faulty_callback():
-        print("Faulty callback executing. (priority 2)")
-        raise ValueError("Simulated error in exit callback")
-
-
-    # register_exit_callback(faulty_callback, priority=2)
-
-    # --- Simulation functions for different exit scenarios ---
-    def simulate_signal_exit():
-        print("\nSimulating SIGINT signal exit...")
-        _global_exit_handler(signal.SIGINT, None)
-
-
-    def simulate_exception_exit():
-        print("\nSimulating exit due to an unhandled exception...")
-        try:
-            raise Exception("Simulated unhandled exception")
-        except Exception as e:
-            print("Exception caught in simulation:", e)
-            _global_exit_handler(None, None)
-
-
-    def simulate_normal_exit():
-        print("\nSimulating normal program exit...")
-        while True:
-            time.sleep(1)
-            print("HELLO")
-        sys.exit(0)
-
-
-    # --- Let the user choose a simulation scenario ---
-    print("Choose a scenario to simulate:")
-    print("1: Simulate SIGINT signal exit")
-    print("2: Simulate exit due to unhandled exception")
-    print("3: Simulate normal program exit")
-
-    choice = input("Enter choice (1/2/3): ").strip()
-    if choice == "1":
-        simulate_signal_exit()
-    elif choice == "2":
-        simulate_exception_exit()
-    elif choice == "3":
-        simulate_normal_exit()
-    else:
-        print("Invalid choice. Exiting normally...")
-        # In a normal exit (without signal), _global_exit_handler will be automatically
-        # triggered via atexit.

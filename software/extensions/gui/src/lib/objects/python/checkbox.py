@@ -1,13 +1,13 @@
 from core.utils.callbacks import CallbackContainer, callback_definition
 from core.utils.events import Event, event_definition
-from extensions.gui.src.lib.objects.objects import Widget
+from extensions.gui.src.lib.objects.objects import Widget, Widget_Callbacks
 import dataclasses
 from typing import Any
 from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 @callback_definition
-class CheckboxWidgetCallbacks:
+class CheckboxWidgetCallbacks(Widget_Callbacks):
     changed: CallbackContainer
 
 

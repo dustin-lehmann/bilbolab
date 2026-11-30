@@ -800,6 +800,10 @@ export class Line extends MapObject {
         }
 
         // object with data.x / data.y
+        if (typeof ref === 'object' && typeof ref.pose === 'function') {
+            const p = ref.pose();       // an agent: where it is drawn, so that the line stays attached while it glides
+            return {x: p.x, y: p.y};
+        }
         if (typeof ref === 'object' && ref.data && Number.isFinite(+ref.data.x) && Number.isFinite(+ref.data.y)) {
             return {x: +ref.data.x, y: +ref.data.y};
         }
@@ -2161,9 +2165,7 @@ export class Agent extends MapObject {
         if (!ctx) return null;
 
         // --- world & screen basis
-        const x = +this.data.x || 0;
-        const y = +this.data.y || 0;
-        const psi = +this.data.psi || 0;
+        const {x, y, psi} = this.pose();
 
         const sC = map.worldPointToCanvas(x, y);
 
@@ -2274,7 +2276,29 @@ export class Agent extends MapObject {
         if ((nx !== this.data.x) || (ny !== this.data.y)) {
             this._maybePushHistory(this.data.x, this.data.y);
         }
+        // Glide from where the agent is drawn now to the new pose, over the time that passed since the previous
+        // update. Over Wi-Fi updates arrive bunched and late; jumping to each one makes the motion stutter.
+        const now = performance.now();
+        const from = this.pose();
+        this._glide = {
+            from, t0: now,
+            duration: Math.min(250, Math.max(0, now - (this._lastUpdate ?? now))),
+        };
+        this._lastUpdate = now;
         super.update(data);
+    }
+
+    /** The pose as drawn: on the way from the previous update to the latest one. */
+    pose() {
+        const x = +this.data.x || 0, y = +this.data.y || 0, psi = +this.data.psi || 0;
+        const g = this._glide;
+        if (!g || !(g.duration > 0)) return {x, y, psi};
+        const t = Math.min(1, (performance.now() - g.t0) / g.duration);
+        if (t >= 1) return {x, y, psi};
+        // a jump (teleport, reset) is not smoothed
+        if (Math.hypot(x - g.from.x, y - g.from.y) > 0.5) return {x, y, psi};
+        const dpsi = Math.atan2(Math.sin(psi - g.from.psi), Math.cos(psi - g.from.psi));
+        return {x: g.from.x + (x - g.from.x) * t, y: g.from.y + (y - g.from.y) * t, psi: g.from.psi + dpsi * t};
     }
 
     draw() {
@@ -2283,9 +2307,7 @@ export class Agent extends MapObject {
         if (!this.effectiveVisible) return;
 
         const ctx = map.context;
-        const x = +this.data.x || 0;
-        const y = +this.data.y || 0;
-        const psi = +this.data.psi || 0;
+        const {x, y, psi} = this.pose();
 
         // world/pixel conversions
         const Lw = this._arrowLengthWorld(map);                         // arrow length measured from CENTER
@@ -2434,9 +2456,7 @@ export class VisionAgent extends Agent {
         if (!this.effectiveVisible) return;
 
         const ctx = map.context;
-        const x = +this.data.x || 0;
-        const y = +this.data.y || 0;
-        const psi = +this.data.psi || 0;
+        const {x, y, psi} = this.pose();
 
         const dimIf = (css) => this.effectiveDim ? setOpacity(css, DIM_OPACITY, true) : css;
 

@@ -30,60 +30,45 @@ export class StatusWidget extends Widget {
         const el = document.createElement('div');
         el.id = this.id;
         el.classList.add('widget', 'highlightable', 'statusWidget');
-
-
-        // TODO: For now assume elements is static in length, so the number of rows is fixed
-        //       (but this could be improved by using a table instead of a div)
-
-        const rowTemplate = Array(Object.keys(this.configuration.elements).length).fill('1fr').join(' ');
-        el.style.setProperty('--number-of-rows', rowTemplate);
-
-        for (let i = 0; i < Object.keys(this.configuration.elements).length; i++) {
-            const status_element = document.createElement('div');
-            status_element.classList.add('statusWidgetElement');
-            el.appendChild(status_element);
-
-            // Circle
-            const circle = document.createElement('div');
-            circle.classList.add('statusCircle');
-            circle.style.backgroundColor = getColor(this.configuration.elements[Object.keys(this.configuration.elements)[i]].color);
-            status_element.appendChild(circle);
-
-            // Name
-            const name = document.createElement('div');
-            name.classList.add('statusName');
-            name.textContent = "NAME"
-            status_element.appendChild(name);
-
-            // Value
-            const value = document.createElement('div');
-            value.classList.add('statusValue');
-            value.textContent = "VALUE"
-            status_element.appendChild(value);
-
-            this._elements[Object.keys(this.configuration.elements)[i]] = {
-                element: status_element,
-                circle: circle,
-                name: name,
-                value: value,
-            };
-        }
-
+        this._buildRows(el);
         return el;
     }
 
     /* -------------------------------------------------------------------------------------------------------------- */
+    /** (Re)create one row per key of configuration.elements; called again when the key set changes. */
+    _buildRows(el) {
+        const keys = Object.keys(this.configuration.elements || {});
+        el.replaceChildren();
+        this._elements = {};
+        this._keys = keys.join('\u0000');
+        el.style.setProperty('--number-of-rows', keys.map(() => '1fr').join(' '));
+
+        for (const key of keys) {
+            const status_element = document.createElement('div');
+            status_element.classList.add('statusWidgetElement');
+            el.appendChild(status_element);
+
+            const circle = document.createElement('div');
+            circle.classList.add('statusCircle');
+            status_element.appendChild(circle);
+
+            const name = document.createElement('div');
+            name.classList.add('statusName');
+            status_element.appendChild(name);
+
+            const value = document.createElement('div');
+            value.classList.add('statusValue');
+            status_element.appendChild(value);
+
+            this._elements[key] = {element: status_element, circle, name, value};
+        }
+    }
 
     /* -------------------------------------------------------------------------------------------------------------- */
     resize() {
-        // Loop through all elements and resize them
-        for (let i = 0; i < Object.keys(this.configuration.elements).length; i++) {
-            const element = this._elements[Object.keys(this.configuration.elements)[i]];
-
+        for (const element of Object.values(this._elements || {})) {
             const font_size = getVerticalFittingFontSizeSingleContainer(element.name, 0, 14, 3);
             element.value.style.fontSize = `${font_size}px`;
-
-
         }
     }
 
@@ -91,19 +76,22 @@ export class StatusWidget extends Widget {
     configureElement(element = this.element) {
         super.configureElement(element);
 
-        // Loop through all elements and configure them
-        const keys = Object.keys(this.configuration.elements);
-        for (let i = 0; i < keys.length; i++) {
-            const key = keys[i];
-            const conf = this.configuration.elements[key];
+        const elements = this.configuration.elements || {};
+        const keys = Object.keys(elements);
+        // rows are added or removed when Python adds or removes keys
+        if (keys.join('\u0000') !== this._keys) {
+            this._buildRows(element);
+            requestAnimationFrame(() => this.resize());
+        }
+
+        for (const key of keys) {
+            const conf = elements[key] || {};
             const el = this._elements[key];
 
-            el.name.textContent = conf.label;
+            el.name.textContent = conf.label ?? '';
             el.name.style.color = getColor(conf.label_color);
-            el.value.textContent = conf.status;
+            el.value.textContent = conf.status ?? '';
             el.value.style.color = getColor(conf.status_color);
-
-            // 🔧 Update the dot color on every config change:
             el.circle.style.backgroundColor = getColor(conf.color);
         }
     }
@@ -166,13 +154,7 @@ export class TextWidget extends Widget {
 
         this.titleElement = document.createElement("div");
         this.titleElement.classList.add("textTitle");
-
-        if (this.configuration.title) {
-            element.appendChild(this.titleElement);
-        } else {
-            element.style.gridTemplateRows = "1fr";
-            element.style.gridTemplateAreas = "'content'";
-        }
+        // the title row is added or removed in configureElement(), so a title set later shows up
 
         this.contentContainer = document.createElement("div");
         this.contentContainer.classList.add("contentContainer");
@@ -189,7 +171,18 @@ export class TextWidget extends Widget {
         super.configureElement(element);
 
         this.titleElement.style.textAlign = this.configuration.title_horizontal_alignment;
-        this.titleElement.textContent = this.configuration.title;
+        this.titleElement.textContent = this.configuration.title || '';
+
+        // Show or hide the title row (the title may be added or removed after the widget was built)
+        if (this.configuration.title) {
+            if (this.titleElement.parentNode !== element) element.insertBefore(this.titleElement, element.firstChild);
+            element.style.gridTemplateRows = "";
+            element.style.gridTemplateAreas = "";
+        } else {
+            if (this.titleElement.parentNode === element) element.removeChild(this.titleElement);
+            element.style.gridTemplateRows = "1fr";
+            element.style.gridTemplateAreas = "'content'";
+        }
 
 
         // Configure the content container
@@ -241,7 +234,7 @@ export class InputWidget extends Widget {
             inputFieldFontSize: 11,
             inputFieldAlign: 'center',
             title: '',
-            titlePosition: 'top',
+            title_position: 'top',
             value: '',
             tooltip: null,
             inputFieldWidth: '100%',
@@ -679,6 +672,11 @@ export class DigitalNumberWidget extends Widget {
         const numericMaxLen = c.min_value < 0 ? maxLen - 1 : maxLen;
 
         let raw = Math.round((+rawValue) / inc) * inc;
+        // clamp to the bounds (the display width is derived from them); Python clamps as well
+        const lo = Math.min(Number(c.min_value), Number(c.max_value));
+        const hi = Math.max(Number(c.min_value), Number(c.max_value));
+        if (isFinite(lo) && raw < lo) raw = lo;
+        if (isFinite(hi) && raw > hi) raw = hi;
 
         // fixed-decimal string
         const s = decimals === 0
@@ -881,9 +879,10 @@ export class DigitalClockWidget extends Widget {
         this.configuration.running = false;
     }
 
+    /** Stop and show the placeholder (--:--:--), like DigitalClockWidget.reset() in Python. Use set(0) for zero. */
     reset() {
         this.stop();
-        this.set(0);
+        this.set(null);
     }
 
     /**
@@ -1178,12 +1177,16 @@ export class LineScrollTextWidget extends Widget {
             front_icon: '🗑️',
         })
         this.addItemToContextMenu(clear_terminal_context_menu_item);
-        clear_terminal_context_menu_item.callbacks.get('click').register(this.clear.bind(this));
+        // clearing in the browser also empties the line list in Python (otherwise the lines return on reload)
+        clear_terminal_context_menu_item.callbacks.get('click').register(() => {
+            this.clear();
+            this.callbacks.get('event').call({id: this.id, event: 'cleared', data: {}});
+        });
 
-        // Loop through this.data.lines and add them to the widget
+        // Loop through this.data.lines and add them to the widget (with the time they were added in Python)
         if (this.data.lines) {
             for (const line of this.data.lines) {
-                this.addLine(line.text, line.color);
+                this.addLine(line.text, line.color, line.time);
             }
         }
         this.scrollDown();
@@ -1219,8 +1222,9 @@ export class LineScrollTextWidget extends Widget {
      * of the bottom, it jumps to the bottom.
      * @param {string} text
      * @param {string|array|null} color
+     * @param {number|null} time  seconds since the epoch, sent by Python; null: now
      */
-    addLine(text, color = null) {
+    addLine(text, color = null, time = null) {
         const c = this.configuration;
         const lineEl = document.createElement("div");
         lineEl.classList.add("lineScrollLine");
@@ -1228,7 +1232,7 @@ export class LineScrollTextWidget extends Widget {
         // timestamp
         let content = text;
         if (c.include_time_stamp) {
-            const now = new Date();
+            const now = (typeof time === 'number' && isFinite(time)) ? new Date(time * 1000) : new Date();
             const hh = String(now.getHours()).padStart(2, "0");
             const mm = String(now.getMinutes()).padStart(2, "0");
             const ss = String(now.getSeconds()).padStart(2, "0");
@@ -1239,8 +1243,12 @@ export class LineScrollTextWidget extends Widget {
         // color override?
         lineEl.style.color = color ? getColor(color) : getColor(c.text_color);
 
-        // append
+        // append, and drop the oldest lines beyond max_lines
         this.element.appendChild(lineEl);
+        const max = Number(c.max_lines);
+        if (max > 0) {
+            while (this.element.children.length > max) this.element.removeChild(this.element.firstChild);
+        }
 
         // auto-scroll
         const {scrollTop, clientHeight, scrollHeight} = this.element;
@@ -1264,7 +1272,7 @@ export class LineScrollTextWidget extends Widget {
         if (data.clear) {
             this.clear();
         } else if (data.text != null) {
-            this.addLine(data.text, data.color);
+            this.addLine(data.text, data.color, data.time);
         }
     }
 

@@ -380,7 +380,10 @@ class MapWidget(Widget):
 
     # === INIT =========================================================================================================
     def __init__(self, widget_id, **kwargs):
-        super().__init__(widget_id, **kwargs)
+        # The options every widget has (border, tooltip, disabled, ...) belong to the widget, the rest to the map
+        common = set(WidgetConfig.field_names()) | {'context_menu'}
+        super().__init__(widget_id, **{k: v for k, v in kwargs.items() if k in common})
+        kwargs = {k: v for k, v in kwargs.items() if k not in common}
 
         server_host = getHostIP()
         if server_host is None:
@@ -410,7 +413,7 @@ class MapWidget(Widget):
 
     # ------------------------------------------------------------------------------------------------------------------
     def getConfiguration(self) -> dict:
-        return {}
+        return super().getConfiguration()
 
     # ------------------------------------------------------------------------------------------------------------------
     def handleEvent(self, message, sender=None) -> None:

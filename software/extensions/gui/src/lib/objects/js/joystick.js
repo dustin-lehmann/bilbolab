@@ -59,6 +59,8 @@ export class JoystickWidget extends Widget {
         this.element.dataset.continuousUpdates = String(this.configuration.continuous_updates);
         if (this.configuration.fixed_axis) {
             this.element.dataset.fixedAxis = this.configuration.fixed_axis;
+        } else {
+            delete this.element.dataset.fixedAxis;   // set back to null: both axes again
         }
         this.element.dataset.returnToCenter = String(this.configuration.return_to_center);
         this.element.dataset.deadzone = this.configuration.deadzone;
@@ -183,15 +185,19 @@ export class JoystickWidget extends Widget {
     assignListeners(el) {
         super.assignListeners(el);
 
-        const base = el.querySelector('.joystickBase');
-        const knob = el.querySelector('.joystickKnob');
-
+        // configureElement() rebuilds base and knob, so they are looked up on every press, and the listeners sit on
+        // the widget element, which stays
+        let base = null, knob = null;
         let dragging = false;
         let centerX, centerY, maxDistance;
+        let longPressTimer = null, downAt = null;
+        const cancelLongPress = () => {
+            clearTimeout(longPressTimer);
+            longPressTimer = null;
+        };
 
         // ── Throttle state ─────────────────────────────────────────────────────────────────────────────────────────────
-        const maxRate = this.configuration.max_updates_per_second;
-        const interval = 1000 / maxRate;
+        const interval = () => 1000 / (this.configuration.max_updates_per_second || 20);
         let lastSent = 0;
         let trailingTimer = null;
         let trailingValue = null;
@@ -209,7 +215,7 @@ export class JoystickWidget extends Widget {
         const maybeSend = (x, y) => {
             const now = Date.now();
             const since = now - lastSent;
-            if (since >= interval) {
+            if (since >= interval()) {
                 sendEvent(x, y);
                 lastSent = now;
             } else {
@@ -219,7 +225,7 @@ export class JoystickWidget extends Widget {
                         sendEvent(trailingValue.x, trailingValue.y);
                         lastSent = Date.now();
                         trailingTimer = null;
-                    }, interval - since);
+                    }, interval() - since);
                 }
             }
         };
@@ -290,13 +296,23 @@ export class JoystickWidget extends Widget {
         };
 
         // ── Pointer Events ─────────────────────────────────────────────────────────────────────────────────────────────
-        base.addEventListener('pointerdown', (e) => {
+        el.addEventListener('pointerdown', (e) => {
             if (el.dataset.disabled === 'true') return;
+            base = e.target.closest('.joystickBase');
+            if (!base || !el.contains(base)) return;
+            knob = base.querySelector('.joystickKnob') || el.querySelector('.joystickKnob');
             e.preventDefault();
             e.stopPropagation();
             dragging = true;
             updateDimensions();
-            base.setPointerCapture(e.pointerId);
+            el.setPointerCapture(e.pointerId);
+            // holding the knob still for half a second is a long click
+            downAt = [e.clientX, e.clientY];
+            cancelLongPress();
+            longPressTimer = setTimeout(() => {
+                longPressTimer = null;
+                this.callbacks.get('event').call({id: this.id, event: 'joystick_long_click', data: {}});
+            }, 500);
             el.classList.add('dragging');
 
             const {x, y} = processPointer(e);
@@ -305,9 +321,10 @@ export class JoystickWidget extends Widget {
             }
         });
 
-        base.addEventListener('pointermove', (e) => {
+        el.addEventListener('pointermove', (e) => {
             if (!dragging) return;
             e.stopPropagation();
+            if (longPressTimer && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) cancelLongPress();
 
             const {x, y} = processPointer(e);
             if (el.dataset.continuousUpdates === 'true') {
@@ -319,7 +336,8 @@ export class JoystickWidget extends Widget {
             if (!dragging) return;
             e.stopPropagation();
             dragging = false;
-            base.releasePointerCapture(e.pointerId);
+            cancelLongPress();
+            el.releasePointerCapture?.(e.pointerId);
             el.classList.remove('dragging');
 
             // Clear any pending trailing send
@@ -330,6 +348,10 @@ export class JoystickWidget extends Widget {
 
             // Return to center if configured
             if (el.dataset.returnToCenter === 'true') {
+                // Without continuous updates Python would otherwise only ever see the centre: send where it was let go
+                if (el.dataset.continuousUpdates !== 'true') {
+                    sendEvent(parseFloat(el.dataset.x) || 0, parseFloat(el.dataset.y) || 0);
+                }
                 knob.style.transition = 'transform 0.2s ease';
                 knob.style.transform = 'translate(-50%, -50%)';
 
@@ -367,7 +389,7 @@ export class JoystickWidget extends Widget {
             }
         };
 
-        base.addEventListener('pointerup', endDrag);
-        base.addEventListener('pointercancel', endDrag);
+        el.addEventListener('pointerup', endDrag);
+        el.addEventListener('pointercancel', endDrag);
     }
 }

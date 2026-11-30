@@ -203,8 +203,8 @@ export class ImageWidget extends Widget {
         // Container style
         this.element.style.backgroundColor = getColor(c.background_color);
 
-        // Image attributes & style
-        this.img.src = c.image;
+        // Image attributes & style (only touch src when it changed, so a config update does not reload it)
+        if (this.img.getAttribute('src') !== (c.image ?? '')) this.img.src = c.image ?? '';
         this.img.style.objectFit = c.fit;
         this.img.style.width = '100%';
         this.img.style.height = '100%';
@@ -267,7 +267,7 @@ export class ImageWidget extends Widget {
 
     updateConfig(data) {
         this.configuration = {...this.configuration, ...data};
-        this.configureElement(this.configuration);
+        this.configureElement(this.element);
     }
 
     initializeElement() {

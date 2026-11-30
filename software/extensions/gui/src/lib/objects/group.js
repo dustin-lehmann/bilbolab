@@ -339,7 +339,7 @@ export class WidgetGroup extends Widget {
     /** @override */
     updateConfig(data) {
         this.configuration = {...this.configuration, ...data};
-        this.configureElement(this.configuration);
+        this.configureElement(this.element);
     }
 
     /**
@@ -472,6 +472,11 @@ export class PagedGroupsWidget extends Widget {
 
     /* -------------------------------------------------------------------------------------------------------------- */
     buildGroupBar() {
+        // drop the listeners, observer and portaled menu of the previous bar
+        this._overflowCleanup?.();
+        this._overflowCleanup = null;
+        this._overflowMenu = null;
+
         // reset bar
         while (this.group_bar.firstChild) this.group_bar.removeChild(this.group_bar.firstChild);
 
@@ -556,7 +561,13 @@ export class PagedGroupsWidget extends Widget {
 
     /* -------------------------------------------------------------------------------------------------------------- */
     updateConfig(data) {
-        return undefined;
+        this.configuration = {...this.configuration, ...(data || {})};
+        const cfg = this.configuration;
+        this.element.dataset.groupBarPosition = cfg.group_bar_position === 'bottom' ? 'bottom' : 'top';
+        this.element.dataset.showGroupBar = cfg.show_group_bar;
+        super.configureElement(this.element);
+        // style, button_style or the group set may have changed: rebuild the bar, keep the active group
+        this.buildGroupBar();
     }
 
     /* -------------------------------------------------------------------------------------------------------------- */
@@ -648,7 +659,6 @@ export class PagedGroupsWidget extends Widget {
             if (first) this.showGroup(first);
         }
 
-        this._overflowCleanup?.();
     }
 
     /* -------------------------------------------------------------------------------------------------------------- */
@@ -670,13 +680,20 @@ export class PagedGroupsWidget extends Widget {
     }
 
     /* -------------------------------------------------------------------------------------------------------------- */
-    handleAdd(message) {
-        console.warn(`GroupWithPages ${this.id}: handleAddMessage not yet implemented: ${message}`);
+    /** A group (page) added from Python after this widget was built: data = {id, config: <group payload>} */
+    handleAdd(data) {
+        const payload = data?.config;
+        const id = data?.id || payload?.id;
+        if (!payload || !id) return;
+        this.addGroupFromPayload(id, payload);
     }
 
     /* -------------------------------------------------------------------------------------------------------------- */
-    handleRemove(message) {
-        console.warn(`GroupWithPages ${this.id}: handleRemoveMessage not yet implemented: ${message}`);
+    /** A group removed from Python: data = {id} */
+    handleRemove(data) {
+        const id = data?.id;
+        if (!id) return;
+        this.removeGroup(id);
     }
 
     /* -------------------------------------------------------------------------------------------------------------- */
@@ -874,18 +891,20 @@ export class PagedGroupsWidget extends Widget {
         document.addEventListener('click', onDocClick);
         document.addEventListener('keydown', onKey);
 
+        // Reposition menu on scroll/resize (rare but nice)
+        window.addEventListener('resize', positionMenu, {passive: true});
+
         // 12) Cleanup hook for rebuilds
         this._overflowCleanup = () => {
             document.removeEventListener('click', onDocClick);
             document.removeEventListener('keydown', onKey);
+            window.removeEventListener('resize', positionMenu);
             this._ro?.disconnect();
+            menu.remove();
         };
 
         // 13) Make sure the container isn't scrolled
         this.group_bar.scrollLeft = 0;
-
-        // Reposition menu on scroll/resize (rare but nice)
-        window.addEventListener('resize', positionMenu, {passive: true});
     }
 
     /* -------------------------------------------------------------------------------------------------------------- */

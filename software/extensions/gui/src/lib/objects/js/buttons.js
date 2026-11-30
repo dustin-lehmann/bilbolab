@@ -173,6 +173,10 @@ export class ButtonWidget extends Widget {
                 return;
             }
             if (event.detail === 1) {
+                if (!this.clickDelay) {          // no waiting for a possible double click
+                    this.handleClick();
+                    return;
+                }
                 this.clickTimer = setTimeout(() => {
                     this.handleClick();
                     this.clickTimer = null;
@@ -363,7 +367,6 @@ export class MultiStateButtonWidget extends Widget {
         this.configuration = {...defaults, ...this.configuration};
         this.element = this.initializeElement();
         this.configureElement(this.element);
-        this._attachIndicatorListeners();
         this.assignListeners(this.element);
 
         this.callbacks.add('click');
@@ -389,16 +392,23 @@ export class MultiStateButtonWidget extends Widget {
         this.indicators.classList.add('indicators');
         element.appendChild(this.indicators);
 
-        // Add indicators dynamically
+        return element;
+    }
+
+    /* ============================================================================================================== */
+    /** One dot per state; rebuilt only when the list of states changed */
+    _buildIndicators() {
+        const key = JSON.stringify(this.configuration.states);
+        if (this._indicatorKey === key) return;
+        this._indicatorKey = key;
+        this.indicators.innerHTML = '';
         this.configuration.states.forEach((stateName, i) => {
             const indicator = document.createElement('div');
             indicator.classList.add('msbIndicator');
             indicator.dataset.index = i;
             indicator.dataset.tooltip = stateName;
             this.indicators.appendChild(indicator);
-        })
-
-        return element;
+        });
     }
 
     /* ============================================================================================================== */
@@ -411,7 +421,8 @@ export class MultiStateButtonWidget extends Widget {
         this.configuration.state = this.configuration.states.length ? this.configuration.states[this.configuration.state_index] : '';
 
         this.state.textContent = this.configuration.state;
-
+        this.title.textContent = this.configuration.title;
+        this._buildIndicators();
 
         if (!this.configuration.visible) this.element.style.display = 'none';
         this.element.style.color = getColor(this.configuration.text_color);
@@ -434,7 +445,38 @@ export class MultiStateButtonWidget extends Widget {
     /* ============================================================================================================== */
     assignListeners(el) {
         super.assignListeners(el);
-        el.addEventListener('click', () => this._handleClick());
+        const send = (event, data = {}) => this.callbacks.get('event').call({id: this.id, event, data});
+        let longTimer = null, longFired = false;
+
+        el.addEventListener('click', (e) => {
+            const dot = e.target.closest('.msbIndicator');
+            if (dot && el.contains(dot)) {
+                this._handleIndicatorClick(parseInt(dot.dataset.index, 10));
+                return;
+            }
+            if (longFired) {          // the release after a long click is not a click
+                longFired = false;
+                return;
+            }
+            this._handleClick();
+        });
+        el.addEventListener('dblclick', () => send('doubleClick'));
+        el.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            longFired = false;
+            clearTimeout(longTimer);
+            longTimer = setTimeout(() => {
+                longFired = true;
+                send('longClick');
+            }, 800);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(evt =>
+            el.addEventListener(evt, () => clearTimeout(longTimer)));
+    }
+
+    /** Called by the base widget on a right click (it also opens the context menu) */
+    handleRightClick() {
+        this.callbacks.get('event').call({id: this.id, event: 'rightClick', data: {}});
     }
 
     /* ============================================================================================================== */
@@ -477,7 +519,6 @@ export class MultiStateButtonWidget extends Widget {
     updateConfig(data) {
         this.configuration = {...this.configuration, ...data};
         this.configureElement(this.element);
-        this._attachIndicatorListeners();
     }
 
     /* ============================================================================================================== */
@@ -488,16 +529,6 @@ export class MultiStateButtonWidget extends Widget {
 
 
     /* ============================================================================================================== */
-    _attachIndicatorListeners() {
-        this.element.querySelectorAll('.msbIndicator').forEach(dot => {
-            dot.addEventListener('click', e => {
-                e.stopPropagation();
-                const idx = parseInt(dot.getAttribute('data-index'), 10);
-                this._handleIndicatorClick(idx);
-            });
-        });
-    }
-
     /* ============================================================================================================== */
     _handleClick() {
         this.callbacks.get('event').call({

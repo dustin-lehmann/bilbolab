@@ -363,6 +363,8 @@ class PageConfiguration:
     id: str
     name: str
     icon: str
+    rows: int = 18
+    columns: int = 50
 
 
 @dataclasses.dataclass
@@ -407,7 +409,7 @@ class Page:
         default_config = {
             'color': None,
             'pageColor': [60, 60, 60, 1],
-            'grid_size': (18, 50),  # (rows, columns)
+            'grid_size': None,  # (rows, columns); None: the GUI's rows and columns options (default 18 x 50)
             'text_color': [1, 1, 1]
         }
 
@@ -416,9 +418,6 @@ class Page:
         self.id = f"{id}"
         self.icon = icon
         self.name = name if name is not None else id
-
-        # Grid dimensions
-        self._rows, self._cols = self.config['grid_size']
 
         self.objects = {}
         self.category = None
@@ -429,6 +428,25 @@ class Page:
     def uid(self):
         category_id = self.category.uid if self.category is not None else ''
         return f"{category_id}/{self.id}"
+
+    @property
+    def grid_size(self) -> tuple[int, int]:
+        """(rows, columns) of this page: its own grid_size, else the GUI's rows/columns options, else 18 x 50."""
+        if self.config.get('grid_size') is not None:
+            rows, columns = self.config['grid_size']
+            return int(rows), int(columns)
+        gui = self.getGUI()
+        if gui is not None:
+            return int(gui.settings.rows), int(gui.settings.columns)
+        return 18, 50
+
+    @property
+    def _rows(self) -> int:
+        return self.grid_size[0]
+
+    @property
+    def _cols(self) -> int:
+        return self.grid_size[1]
 
     # ------------------------------------------------------------------------------------------------------------------
     def clear(self):
@@ -589,10 +607,13 @@ class Page:
 
     # ------------------------------------------------------------------------------------------------------------------
     def getConfiguration(self) -> PageConfiguration:
+        rows, columns = self.grid_size
         config = PageConfiguration(
             id=self.uid,
             name=self.name,
-            icon=self.icon
+            icon=self.icon,
+            rows=rows,
+            columns=columns,
         )
         return config
 

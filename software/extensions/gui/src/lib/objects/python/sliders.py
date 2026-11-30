@@ -23,7 +23,6 @@ class SliderWidgetConfig(WidgetConfig):
     continuousUpdates: bool = False
     ticks: Any = None
     snapToTicks: bool = False
-    automaticResetValue: Any = None
 
     # Options declared only by the frontend (SliderWidget in src/lib/objects/js/sliders.js). None: the frontend default applies.
     visible: Any = None
@@ -35,6 +34,7 @@ class SliderWidgetConfig(WidgetConfig):
     automaticReset: Any = None
 
     _optional = WidgetConfig._optional + ('visible', 'min_value', 'max_value', 'value', 'increment', 'maxContinuousUpdatesPerSecond', 'automaticReset',)
+    _aliases = {'automaticResetValue': 'automaticReset'}
 
 
 class SliderWidget(Widget):
@@ -102,7 +102,8 @@ class SliderWidget(Widget):
                     self.value = float(message['data']['value'])
                 except TypeError:
                     self.logger.warning(f"Got invalid value: {message['data']['value']}")
-                    print(message)
+            case 'slider_click':
+                self.callbacks.click.call(self.value)
             case _:
                 self.logger.warning(f"Got unknown message: {message}")
 
@@ -137,7 +138,7 @@ class ClassicSliderWidgetCallbacks:
 @dataclasses.dataclass
 class ClassicSliderWidgetConfig(WidgetConfig):
     title: Any = None
-    titlePosition: str = 'top'  # 'top' | 'bottom' | 'left' | 'right'
+    title_position: str = 'top'  # 'top' | 'bottom' | 'left' | 'right'
     valuePosition: str = 'center'  # 'top' | 'bottom' | 'left' | 'right' | 'center'
     visible: bool = True
     backgroundColor: Any = '#444'
@@ -148,10 +149,8 @@ class ClassicSliderWidgetConfig(WidgetConfig):
     continuousUpdates: bool = False
     snapToTicks: bool = False
     ticks: Any = dataclasses.field(default_factory=lambda: [])  # List[float]
-    automaticResetValue: Any = None  # float or None
 
     # Options declared only by the frontend (ClassicSliderWidget in src/lib/objects/js/sliders.js). None: the frontend default applies.
-    title_position: Any = None
     valueFontSize: Any = None
     titleFontSize: Any = None
     min_value: Any = None
@@ -161,7 +160,8 @@ class ClassicSliderWidgetConfig(WidgetConfig):
     maxContinuousUpdatesPerSecond: Any = None
     automaticReset: Any = None
 
-    _optional = WidgetConfig._optional + ('title_position', 'valueFontSize', 'titleFontSize', 'min_value', 'max_value', 'value', 'increment', 'maxContinuousUpdatesPerSecond', 'automaticReset',)
+    _optional = WidgetConfig._optional + ('valueFontSize', 'titleFontSize', 'min_value', 'max_value', 'value', 'increment', 'maxContinuousUpdatesPerSecond', 'automaticReset',)
+    _aliases = {'titlePosition': 'title_position', 'automaticResetValue': 'automaticReset'}
 
 
 class ClassicSliderWidget(Widget):
@@ -259,6 +259,8 @@ class ClassicSliderWidget(Widget):
         match message['event']:
             case 'slider_change':
                 self.value = float(message['data']['value'])
+            case 'slider_click':
+                self.callbacks.click.call(self.value)
 
     # ------------------------------------------------------------------------------------------------------------------
     def init(self, *args, **kwargs):

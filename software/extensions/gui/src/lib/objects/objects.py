@@ -16,7 +16,6 @@ from extensions.gui.src.lib.utilities import check_for_spaces, split_path, check
 from extensions.gui.src.lib.objects import grid
 from extensions.gui.src.lib.objects.bindings import Binding
 from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
-from extensions.gui.src.lib.objects.config import ConfigBase, WidgetConfig
 
 
 def resolve_path(children: dict, path: str):
@@ -190,6 +189,13 @@ class GUI_Object(abc.ABC):
 #
 
 # ======================================================================================================================
+
+def _is_option(config, key: str) -> bool:
+    """True if key is an option of this config, also when it is declared but still unset (None)."""
+    if key in config:
+        return True
+    return isinstance(config, ConfigBase) and type(config)._aliases.get(key, key) in type(config).field_names()
+
 @callback_definition
 class Widget_Callbacks:
     first_built: CallbackContainer
@@ -296,6 +302,10 @@ class Widget(GUI_Object):
             case 'context_menu':
                 self.context_menu.handleEvent(message, sender)
             case 'first_built':
+                # the browser showed the widget for the first time
+                first_built = getattr(self.callbacks, 'first_built', None)
+                if first_built is not None:
+                    first_built.call()
                 self.onFirstBuilt()
                 return
 
@@ -310,10 +320,12 @@ class Widget(GUI_Object):
     def updateConfig(self, **kwargs):
         # Go through all kwargs and update the config if the key is in the config
         for key, value in kwargs.items():
-            if key in self.config:
+            if _is_option(self.config, key):
                 self.config[key] = value
             elif hasattr(self, key):
                 setattr(self, key, value)
+            else:
+                self.logger.warning(f"updateConfig: '{key}' is not an option of {type(self).__name__}; ignored")
 
         self.sendConfigUpdate(self.getConfiguration())
 
@@ -617,21 +629,31 @@ class Widget_Group(Widget):
         return None
 
     # ------------------------------------------------------------------------------------------------------------------
+    # Options that change the grid geometry. Only these rebuild the children in the browser; everything else
+    # (gap, title, colors, border, ...) only restyles the group, so the children keep their frontend state.
+    _relayout_options = ('rows', 'columns', 'fit', 'non_fit_aspect_ratio')
+
     def updateConfig(self, **kwargs):
         """
-        Merge in new config‐values (e.g. cols=3, fillEmpty=False),
-        then tell the front‐end to re-layout both us and our children.
+        Merge in new config‐values (e.g. columns=3, gap=4). The group is restyled in the browser; the children are
+        only rebuilt when the grid geometry changed (see _relayout_options).
         """
         # 1) merge into our local dict
+        relayout = False
         for k, v in kwargs.items():
-            if k in self.config:
+            if _is_option(self.config, k):
+                if k in self._relayout_options and self.config[k] != v:
+                    relayout = True
                 self.config[k] = v
+            else:
+                self.logger.warning(f"updateConfig: '{k}' is not an option of {type(self).__name__}; ignored")
 
         # 2) broadcast just our config change
         self.sendConfigUpdate(self.getConfiguration())
 
-        # 3) broadcast a full children‐layout update
-        self.sendUpdate(self.getPayload(), important=True)
+        # 3) the geometry changed: broadcast a full children‐layout update
+        if relayout:
+            self.sendUpdate(self.getPayload(), important=True)
 
     # ------------------------------------------------------------------------------------------------------------------
     def getGUI(self):
@@ -792,6 +814,8 @@ class GroupPageWidget(Widget):
 
         # Local removal
         del self.groups[group.id]
+        group.onDelete()
+        group.parent = None
 
         # Repack positions for visible pages to keep them dense and sorted (optional but nice)
         pos = 0

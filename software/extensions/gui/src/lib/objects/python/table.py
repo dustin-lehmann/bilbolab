@@ -22,6 +22,8 @@ class TableCallbacks:
     row_deleted: CallbackContainer
     column_added: CallbackContainer
     column_deleted: CallbackContainer
+    group_added: CallbackContainer
+    group_deleted: CallbackContainer
 
 
 # ======================================================================================================================
@@ -790,8 +792,8 @@ class Table(Widget):
         column._table = self
         self.columns[column.id] = column
 
-        # Backfill existing rows with attached cells
-        for row in self.items.values():
+        # Backfill existing rows (also the ones in groups) with attached cells
+        for row in self._all_rows():
             cell = column.make_cell()
             cell.attach(row=row, column=column, table=self)
             row.cells[column.id] = cell
@@ -803,6 +805,8 @@ class Table(Widget):
             args={
                 'id': column.id,
                 'config': column.get_configuration(),
+                # the backfilled cells, so the browser shows the same ids and values
+                'cells': {row.id: row.cells[column.id].get_configuration() for row in self._all_rows()},
             }
         )
 
@@ -816,9 +820,8 @@ class Table(Widget):
         except KeyError as e:
             raise KeyError(f"Column '{col_id}' not found.") from e
 
-        for row in self.items.values():
-            if isinstance(row, Row):
-                row.cells.pop(col_id, None)
+        for row in self._all_rows():
+            row.cells.pop(col_id, None)
 
         self.function(
             function_name='delete_column',
@@ -828,6 +831,75 @@ class Table(Widget):
         )
 
         self.callbacks.column_deleted.call(col)
+
+    # ------------------------------------------------------------------------------------------------------------------
+    def make_group(self, *, id: str | None = None, title: str | None = None, **kwargs) -> TableGroup:
+        """Create a TableGroup, add it to the table and return it. Add rows with group.make_row(...)."""
+        if id is None:
+            id = generate_uuid(prefix="group_")
+        group = TableGroup(id=id, title=title, **kwargs)
+        self.add_group(group)
+        return group
+
+    # ------------------------------------------------------------------------------------------------------------------
+    def add_group(self, group: TableGroup) -> TableGroup:
+        """Add a TableGroup (also while the table is shown). Rows it already holds get cells for all columns."""
+        if group.id in self.items:
+            raise ValueError(f"An item with id {group.id} already exists.")
+
+        group._table = self
+        for row in group.rows.values():
+            row._table = self
+            row.group = group
+            for column_id, column in self.columns.items():
+                if column_id not in row.cells:
+                    cell = column.make_cell()
+                    row.cells[column_id] = cell
+                row.cells[column_id].attach(row=row, column=column, table=self)
+
+        self.items[group.id] = group
+        self.callbacks.group_added.call(group)
+
+        self.function(
+            function_name='add_group_from_config',
+            args={
+                'id': group.id,
+                'config': group.get_configuration(),
+            }
+        )
+        return group
+
+    # ------------------------------------------------------------------------------------------------------------------
+    def remove_group(self, group: str | TableGroup) -> None:
+        """Remove a TableGroup together with its rows."""
+        group_id = group if isinstance(group, str) else group.id
+        group = self.items.get(group_id)
+        if not isinstance(group, TableGroup):
+            raise KeyError(f"Group '{group_id}' not found.")
+
+        del self.items[group_id]
+        self.callbacks.group_deleted.call(group)
+
+        self.function(
+            function_name='delete_group',
+            args={'id': group_id},
+        )
+
+    # ------------------------------------------------------------------------------------------------------------------
+    def get_group(self, group_id: str) -> TableGroup | None:
+        item = self.items.get(group_id)
+        return item if isinstance(item, TableGroup) else None
+
+    # ------------------------------------------------------------------------------------------------------------------
+    def _all_rows(self) -> list[Row]:
+        """All rows, ungrouped and grouped."""
+        rows = []
+        for item in self.items.values():
+            if isinstance(item, TableGroup):
+                rows.extend(item.rows.values())
+            else:
+                rows.append(item)
+        return rows
 
     # # ----------------------------------------------------------------------------------------------------------------
     # def get_row_by_index(self, index: int) -> Row:

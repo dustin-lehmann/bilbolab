@@ -115,8 +115,6 @@ class MultiStateButtonCallbacks(Widget_Callbacks):
 @dataclasses.dataclass
 class MultiStateButtonConfig(WidgetConfig):
     color: Any = dataclasses.field(default_factory=lambda: [0.2, 0.2, 0.2])
-    textColor: Any = dataclasses.field(default_factory=lambda: [1, 1, 1, 0.8])
-    fontSize: int | float = 12
 
     # Options declared only by the frontend (MultiStateButtonWidget in src/lib/objects/js/buttons.js). None: the frontend default applies.
     visible: Any = None
@@ -129,6 +127,7 @@ class MultiStateButtonConfig(WidgetConfig):
     title_font_size: Any = None
 
     _optional = WidgetConfig._optional + ('visible', 'text_color', 'states', 'state_index', 'text', 'title', 'font_size', 'title_font_size',)
+    _aliases = {'textColor': 'text_color', 'fontSize': 'font_size'}
 
 
 class MultiStateButton(Widget):
@@ -246,6 +245,12 @@ class MultiStateButton(Widget):
             case 'rightClick':
                 # self.state_index = (self.state_index - 1) % len(self.states)
                 for callback in self.callbacks.rightClick:
+                    callback(button=self, state=self.state, index=self.state_index)
+            case 'doubleClick':
+                for callback in self.callbacks.doubleClick:
+                    callback(button=self, state=self.state, index=self.state_index)
+            case 'longClick':
+                for callback in self.callbacks.longClick:
                     callback(button=self, state=self.state, index=self.state_index)
             case 'indicatorClick':
                 index = message['data']['index']

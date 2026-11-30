@@ -915,6 +915,26 @@
     font-size: 12px;
 }
 
+/* The echoed command lines (timestamp, path badges, "> command") have their own fixed font in cli_terminal.css,
+   made to match the 10pt monospace of the original look. Here they follow the output, like printed lines. */
+:root[data-theme="modern"] .terminal-output .user-ts,
+:root[data-theme="modern"] .terminal-output .user-input-text,
+:root[data-theme="modern"] .terminal-output .user-command {
+    font-family: inherit;
+    font-size: inherit;
+}
+
+:root[data-theme="modern"] .terminal-output .user-prompt-token {
+    font-family: inherit;
+    font-size: 0.9em;
+    line-height: 1.25;
+    padding: 0 4px;
+}
+
+:root[data-theme="modern"] .terminal-output .terminal-line {
+    line-height: 1.45;
+}
+
 :root[data-theme="modern"] .terminal .toolbar-button,
 :root[data-theme="modern"] .terminal .terminal-send-button {
     background: transparent;

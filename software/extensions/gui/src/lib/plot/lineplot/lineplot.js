@@ -131,6 +131,20 @@ export class LinePlot_Series {
         return this.setValues(values);
     }
 
+    addValues(values) {
+        // "extend" appends a batch to what the series shows; one redraw for the whole batch
+        const ds = this._plot.chart.data.datasets.find(d => d.id === this.id);
+        for (const value of (values || [])) {
+            ds.data.push(Array.isArray(value) ? {x: value[0], y: value[1]} : {x: value.x, y: value.y});
+        }
+        this._plot.chart.update('none');
+    }
+
+    // === Interface wrapper ===
+    addValues_interface(values) {  // <--- INTERFACE
+        return this.addValues(values);
+    }
+
     removeValue(x) {
         const ds = this._plot.chart.data.datasets.find(d => d.id === this.id);
         ds.data = ds.data.filter(p => p.x !== x);
@@ -390,6 +404,25 @@ export class LinePlot {
         Chart.register(plugin);
     }
 
+    /** Apply changed plot-level options (from LinePlot.set_theme / set_title in Python) to the open chart */
+    setTheme_interface(cfg) {  // <--- INTERFACE
+        Object.assign(this.config, cfg || {});
+        if (!this.chart) return;
+        const c = this.config, o = this.chart.options;
+        Object.assign(o.plugins.legend, {display: c.show_legend, position: c.legend_position});
+        o.plugins.legend.labels.font = {size: c.legend_font_size, family: c.legend_font_family};
+        o.plugins.legend.labels.color = getColor(c.legend_font_color);
+        Object.assign(o.plugins.title, {
+            display: c.show_title, text: c.title, color: getColor(c.title_font_color),
+            font: {size: c.title_font_size, family: c.title_font_family},
+        });
+        const resolve = (col, axisCfg) => col === 'grid' ? getColor(c.grid_color)
+            : col === 'axis' ? getColor(axisCfg.color) : (Array.isArray(col) ? getColor(col) : col);
+        o.scales.x = this._buildScaleConfig('x', this.x_axis.config, resolve);
+        for (const [id, y] of Object.entries(this.y_axes || {})) o.scales[id] = this._buildScaleConfig(id, y.config, resolve);
+        this.chart.update();
+    }
+
     _getDash(style) {
         return style === 'dashed' ? [5, 5]
             : style === 'dotted' ? [2, 2]
@@ -463,6 +496,7 @@ export class LinePlot {
             options: opts,
             plugins: [bgPlugin]
         });
+        this.chart.canvas.__lineplot = this;   // lets tests and the console reach the plot from its canvas
 
         // Add initial y-axes from config
         if (this.config.y_axes && Object.keys(this.config.y_axes).length > 0) {
@@ -557,6 +591,29 @@ export class LinePlot {
     // === Interface wrapper ===
     addYAxis_interface(cfg) {  // <--- INTERFACE
         return this.addYAxis(cfg);
+    }
+
+    /** Apply changed options of an existing y axis (YAxis.set in Python); cfg carries the axis id */
+    updateYAxis(cfg) {
+        const y = this.y_axes[cfg?.id];
+        if (!y) return this.addYAxis(cfg);
+        y.config = {...y.config, ...cfg, id: y.id};
+        this.chart.options.scales[y.id] = this._buildScaleConfig(
+            y.id,
+            y.config,
+            (col, axisCfg) => {
+                if (col === 'grid') return getColor(this.config.grid_color);
+                if (col === 'axis') return getColor(axisCfg.color);
+                return Array.isArray(col) ? getColor(col) : col;
+            }
+        );
+        this.chart.update();
+        return y;
+    }
+
+    // === Interface wrapper ===
+    updateYAxis_interface(cfg) {  // <--- INTERFACE
+        return this.updateYAxis(cfg);
     }
 
     removeYAxis(id) {

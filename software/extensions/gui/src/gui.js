@@ -1775,6 +1775,17 @@ export class GUI {
         // text was impossible, because a selection leaves the focus on the page body.
         if (e.metaKey || e.ctrlKey) return;
 
+        // Alt+G shows the cells of the page grid, to help arranging widgets
+        if (e.altKey && e.code === 'KeyG') {
+            e.preventDefault();
+            // toggle once per key press, also if more than one GUI object listens on the window
+            if (window.__showGridEvent !== e) {
+                window.__showGridEvent = e;
+                document.body.classList.toggle('show-grid');
+            }
+            return;
+        }
+
         e.preventDefault();
 
         switch (e.code) {

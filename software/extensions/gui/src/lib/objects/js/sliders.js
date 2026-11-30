@@ -109,7 +109,7 @@ export class SliderWidget extends Widget {
 
     updateConfig(data) {
         this.configuration = {...this.configuration, ...data};
-        this.configureElement(this.configuration);
+        this.configureElement(this.element);
     }
 
     update(data) {
@@ -120,13 +120,14 @@ export class SliderWidget extends Widget {
     assignListeners(el) {
         super.assignListeners(el);
         let dragging = false,
+            downAt = null,              // pointer position at press, to tell a tap (click) from a drag
             trackLength,
             direction = el.dataset.direction,
             rect;
 
         // ── Throttle state ─────────────────────────────────────────────────────────
-        const maxRate = this.configuration.maxContinuousUpdatesPerSecond;
-        const interval = 1000 / maxRate;           // ms between allowed sends
+        // read on every send, so updateConfig(maxContinuousUpdatesPerSecond=...) takes effect
+        const interval = () => 1000 / (this.configuration.maxContinuousUpdatesPerSecond || 10);
         let lastSent = 0;                          // timestamp of last send
         let trailingTimer = null;                  // timer for trailing send
         let trailingValue = null;                  // last value seen
@@ -147,7 +148,7 @@ export class SliderWidget extends Widget {
         const maybeSend = (value) => {
             const now = Date.now();
             const since = now - lastSent;
-            if (since >= interval) {
+            if (since >= interval()) {
                 // allowed to send immediately
                 sendEvent(value);
                 lastSent = now;
@@ -159,7 +160,7 @@ export class SliderWidget extends Widget {
                         sendEvent(trailingValue);
                         lastSent = Date.now();
                         trailingTimer = null;
-                    }, interval - since);
+                    }, interval() - since);
                 }
             }
         };
@@ -210,8 +211,10 @@ export class SliderWidget extends Widget {
         // ── Event handlers ──────────────────────────────────────────────────────────
         el.addEventListener('pointerdown', e => {
             if (e.button !== 0) return;
+            downAt = [e.clientX, e.clientY];
             if (el.dataset.continuousUpdates === 'true') el.classList.add('dragging');
             e.preventDefault();
+            direction = el.dataset.direction;
             rect = el.getBoundingClientRect();
             trackLength = direction === 'vertical' ? rect.height : rect.width;
             dragging = true;
@@ -235,6 +238,9 @@ export class SliderWidget extends Widget {
             // 1) always send the true final value
             const finalValue = parseFloat(el.dataset.currentValue);
             sendEvent(finalValue);
+            if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 4) {
+                this.callbacks.get('event').call({id: this.id, event: 'slider_click', data: {value: finalValue}});
+            }
 
             // 2) automaticReset (if configured)
             if (el.dataset.automaticReset != null) {
@@ -317,8 +323,8 @@ export class ClassicSliderWidget extends Widget {
             stemColor: '#888',
             handleColor: '#ccc',
             text_color: '#fff',
-            valueFontSize: 12,
-            titleFontSize: 10,
+            valueFontSize: null,         // px; null: the theme's size
+            titleFontSize: null,         // px; null: the theme's size
             min_value: 0,
             max_value: 100,
             value: 0,
@@ -420,6 +426,9 @@ export class ClassicSliderWidget extends Widget {
             </div>
         `;
 
+        if (c.titleFontSize) el.querySelector('.csTitle').style.fontSize = `${c.titleFontSize}px`;
+        if (c.valueFontSize) el.querySelector('.csValue').style.fontSize = `${c.valueFontSize}px`;
+
         // ── Render tick marks if provided ────────────────────────────────────────────────
         if (Array.isArray(c.ticks) && c.ticks.length) {
             const track = el.querySelector('.csSliderContainer');
@@ -445,7 +454,7 @@ export class ClassicSliderWidget extends Widget {
     updateConfig(data) {
         // Merge any provided data (e.g., { value: 42 }) into configuration
         this.configuration = {...this.configuration, ...data};
-        this.configureElement(this.configuration);
+        this.configureElement(this.element);
     }
 
     // Update the widget’s configuration and re-render
@@ -496,13 +505,12 @@ export class ClassicSliderWidget extends Widget {
 
     assignListeners(el) {
         super.assignListeners(el);
-        let dragging = false, trackLength, rect;
-        const dir = el.dataset.direction;
-        const trackEl = el.querySelector('.csSliderContainer');
+        // configureElement() rebuilds the inner HTML, so the track and the direction are looked up on every drag
+        let dragging = false, trackLength, rect, dir, downAt = null;
 
         // ── Throttle state ─────────────────────────────────────────────────────────────
-        const maxRate = this.configuration.maxContinuousUpdatesPerSecond;
-        const interval = 1000 / maxRate;
+        // read on every send, so updateConfig(maxContinuousUpdatesPerSecond=...) takes effect
+        const interval = () => 1000 / (this.configuration.maxContinuousUpdatesPerSecond || 10);
         let lastSent = 0;
         let trailingTimer = null;
         let trailingValue = null;
@@ -521,7 +529,7 @@ export class ClassicSliderWidget extends Widget {
         const maybeSend = (v) => {
             const now = Date.now();
             const since = now - lastSent;
-            if (since >= interval) {
+            if (since >= interval()) {
                 sendEvent(v);
                 lastSent = now;
             } else {
@@ -531,7 +539,7 @@ export class ClassicSliderWidget extends Widget {
                         sendEvent(trailingValue);
                         lastSent = Date.now();
                         trailingTimer = null;
-                    }, interval - since);
+                    }, interval() - since);
                 }
             }
         };
@@ -588,9 +596,13 @@ export class ClassicSliderWidget extends Widget {
         };
 
         // ── Handlers ───────────────────────────────────────────────────────────────────
-        trackEl.addEventListener('pointerdown', (e) => {
+        el.addEventListener('pointerdown', (e) => {
             if (e.button !== 0) return;
+            const trackEl = e.target.closest('.csSliderContainer');
+            if (!trackEl || !el.contains(trackEl)) return;
             e.preventDefault();
+            downAt = [e.clientX, e.clientY];
+            dir = el.dataset.direction;
             rect = trackEl.getBoundingClientRect();
             trackLength = dir === 'vertical' ? rect.height : rect.width;
             dragging = true;
@@ -616,12 +628,15 @@ export class ClassicSliderWidget extends Widget {
             // 1) always send the final value
             const finalV = this.configuration.value;
             sendEvent(finalV);
+            if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 4) {
+                this.callbacks.get('event').call({id: this.id, event: 'slider_click', data: {value: finalV}});
+            }
 
             // 2) automatic reset?
             if (el.dataset.automaticReset != null) {
                 const rv = +el.dataset.automaticReset;
                 this.configuration.value = rv;
-                this.configureElement(this.configuration);
+                this.configureElement(this.element);
                 sendEvent(rv);
             }
 
@@ -656,7 +671,7 @@ export class RotaryDialWidget extends Widget {
             dialColor: '#3399FF',
             text_color: '#fff',
             title: '',
-            titlePosition: 'top',   // only 'top' or 'left'
+            title_position: 'top',   // only 'top' or 'left'
             min: 0,
             max: 100,
             value: 0,
@@ -780,8 +795,8 @@ export class RotaryDialWidget extends Widget {
 
     /* ============================================================================================================== */
     checkGridSize(grid_size) {
-        const {titlePosition} = this.configuration;
-        return !(titlePosition === 'left' && (!grid_size || grid_size[0] < 2));
+        const {title_position} = this.configuration;
+        return !(title_position === 'left' && (!grid_size || grid_size[0] < 2));
     }
 
     /* ============================================================================================================== */
@@ -896,13 +911,15 @@ export class RotaryDialWidget extends Widget {
             this._drawDial(el);
         });
 
-        const canvas = el.querySelector('canvas');
-        const inc = +el.dataset.increment;
-        const cont = el.dataset.continuousUpdates === 'true';
+        // configureElement() rebuilds the canvas, so it and the options are looked up when they are used, and the
+        // listeners sit on the widget element, which stays
+        const canvasOf = () => el.querySelector('canvas');
+        const incOf = () => +el.dataset.increment;
+        const contOf = () => el.dataset.continuousUpdates === 'true';
 
         // Throttle state
-        const maxRate = this.configuration.maxContinuousUpdatesPerSecond;
-        const interval = 1000 / maxRate;
+        // read on every send, so updateConfig(maxContinuousUpdatesPerSecond=...) takes effect
+        const interval = () => 1000 / (this.configuration.maxContinuousUpdatesPerSecond || 10);
         let lastSent = 0, trailingTimer = null, trailingValue = null;
 
         const sendEvent = v => {
@@ -910,7 +927,7 @@ export class RotaryDialWidget extends Widget {
         };
         const maybeSend = v => {
             const now = Date.now(), since = now - lastSent;
-            if (since >= interval) {
+            if (since >= interval()) {
                 sendEvent(v);
                 lastSent = now;
             } else {
@@ -920,26 +937,30 @@ export class RotaryDialWidget extends Widget {
                         sendEvent(trailingValue);
                         lastSent = Date.now();
                         trailingTimer = null;
-                    }, interval - since);
+                    }, interval() - since);
                 }
             }
         };
 
-        let startX = null, startVal = null, moved = false;
+        let startX = null, startY = null, startVal = null, moved = false;
 
         const onDown = e => {
-            if (e.button !== 0) return;
+            if (e.button !== 0 || e.target !== canvasOf()) return;
             moved = false;
             startX = e.clientX;
+            startY = e.clientY;
             startVal = +el.dataset.value;
             el.classList.add('dragging');
-            canvas.setPointerCapture(e.pointerId);
+            el.setPointerCapture(e.pointerId);
         };
 
         const onMove = e => {
             if (startX == null) return;
+            // right or up turns the dial up; 150 px cover the whole range
+            const dx = (e.clientX - startX) - (e.clientY - startY);
+            if (!moved && Math.abs(dx) < 3) return;
             moved = true;
-            const dx = e.clientX - startX;
+            const inc = incOf();
             const minVal = +el.dataset.min, maxVal = +el.dataset.max;
             const ticks = JSON.parse(el.dataset.ticks);
             const limit = el.dataset.limitToTicks === 'true';
@@ -957,13 +978,17 @@ export class RotaryDialWidget extends Widget {
             el.querySelector('.value').textContent = inc % 1 === 0 ? raw : raw.toFixed(+el.dataset.decimals);
             this._drawDial(el);
 
-            if (cont) maybeSend(raw);
+            if (contOf()) maybeSend(raw);
         };
 
         const onUp = e => {
-            if (e.button !== 0) return;
-            canvas.releasePointerCapture(e.pointerId);
+            if (e.button !== 0 || startX == null) return;
+            el.releasePointerCapture?.(e.pointerId);
             startX = null;
+            if (!moved) {           // a click without a drag: handled by the click listener
+                el.classList.remove('dragging');
+                return;
+            }
 
             // final always
             const final = +el.dataset.value;
@@ -975,20 +1000,21 @@ export class RotaryDialWidget extends Widget {
                 trailingTimer = null;
             }
 
-            if (!cont) {
+            if (!contOf()) {
                 el.classList.add('accepted');
                 el.addEventListener('animationend', () => el.classList.remove('accepted'), {once: true});
             }
             el.classList.remove('dragging');
         };
 
-        canvas.addEventListener('pointerdown', onDown);
-        canvas.addEventListener('pointermove', onMove);
-        canvas.addEventListener('pointerup', onUp);
-        canvas.addEventListener('pointercancel', onUp);
+        el.addEventListener('pointerdown', onDown);
+        el.addEventListener('pointermove', onMove);
+        el.addEventListener('pointerup', onUp);
+        el.addEventListener('pointercancel', onUp);
 
-        canvas.addEventListener('click', e => {
-            if (moved) return;
+        el.addEventListener('click', e => {
+            if (moved || e.target !== canvasOf()) return;
+            const inc = incOf();
             const v = this._valueFromAngle(el, e);
             el.dataset.value = v;
             el.querySelector('.value').textContent = inc % 1 === 0 ? v : v.toFixed(+el.dataset.decimals);
@@ -1026,6 +1052,15 @@ export class RotaryDialWidget extends Widget {
     }
 
     updateConfig(data) {
+        // Anything but the value: rebuild the dial with the new options
+        const others = Object.keys(data || {}).filter(k => k !== 'value' && k !== 'id' && k !== 'type');
+        if (others.length) {
+            this.configuration = {...this.configuration, ...data};
+            if (this.configuration.title_position !== 'left') this.configuration.title_position = 'top';
+            this.configureElement(this.element);
+            if (this._resizeCanvas) this._resizeCanvas();
+            return;
+        }
         if (data.value == null) return;
         // Merge into configuration
         this.configuration.value = data.value;

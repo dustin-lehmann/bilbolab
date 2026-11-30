@@ -70,6 +70,17 @@ class LogViewer(Widget):
         return {'id': self.uid, 'type': self.type, **self.config.to_dict()}
 
     # ------------------------------------------------------------------------------------------------------------------
+    def updateConfig(self, **kwargs):
+        """A changed min_level also changes the active filter of open pages; max_entries resizes the history."""
+        if 'min_level' in kwargs:
+            kwargs['min_level'] = str(kwargs['min_level']).lower()
+            if kwargs['min_level'] not in LEVELS:
+                raise ValueError(f"min_level must be one of {LEVELS}")
+        if 'max_entries' in kwargs and kwargs['max_entries'] != self.entries.maxlen:
+            self.entries = collections.deque(self.entries, maxlen=kwargs['max_entries'])
+        super().updateConfig(**kwargs)
+
+    # ------------------------------------------------------------------------------------------------------------------
     def getPayload(self) -> dict:
         payload = super().getPayload()
         payload['entries'] = list(self.entries)

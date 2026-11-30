@@ -493,32 +493,105 @@ export class BilboModeWidget extends Widget {
             }
         }
 
-        // Draw simple lines between adjacent modes (connecting line along axis)
         const radius = this._circleSize / 2;
+        const index = new Map(positions.map((p, k) => [p.id, k]));
+        const edgeKey = (a, b) => `${a}\u0000${b}`;
+        const edges = (this._edges || []).filter(e => index.has(e[0]) && index.has(e[1]) && e[0] !== e[1]);
+        const has = new Set(edges.map(e => edgeKey(e[0], e[1])));
 
-        for (let i = 0; i < positions.length - 1; i++) {
-            const from = positions[i];
-            const to = positions[i + 1];
-
-            let startX, startY, endX, endY;
-
-            if (isHorizontal) {
-                // Horizontal line from edge of first circle to edge of second
-                // Use baseline y so all lines are perfectly horizontal
-                startX = from.x + radius;
-                startY = baselineY ?? from.y;
-                endX = to.x - radius;
-                endY = baselineY ?? to.y;
-            } else {
-                // Vertical line from bottom of first circle to top of second
-                startX = from.x;
-                startY = from.y + radius;
-                endX = to.x;
-                endY = to.y - radius;
-            }
-
-            this._drawSimpleLine(startX, startY, endX, endY);
+        // Without transitions, connect the states in their order, as before
+        if (!edges.length) {
+            for (let k = 0; k < positions.length - 1; k++) this._drawNeighbourLine(positions[k], positions[k + 1], radius, isHorizontal, baselineY, false);
+            return;
         }
+
+        this._ensureArrowMarker();
+        const drawn = new Set();
+        let arcLevel = 0;
+        for (const [a, b] of edges) {
+            const [i, j] = [index.get(a), index.get(b)];
+            const pair = edgeKey(Math.min(i, j), Math.max(i, j));
+            const both = has.has(edgeKey(b, a));
+            if (both && drawn.has(pair)) continue;           // one line for a transition that goes both ways
+            drawn.add(pair);
+            const from = positions[i], to = positions[j];
+            if (Math.abs(i - j) === 1) {
+                this._drawNeighbourLine(from, to, radius, isHorizontal, baselineY, !both);
+            } else {
+                this._drawArc(from, to, radius, isHorizontal, baselineY, !both, Math.abs(i - j), arcLevel++);
+            }
+        }
+    }
+
+    /* ============================================================================================================== */
+    /** A straight line between two neighbouring states, with an arrow when the transition goes one way only */
+    _drawNeighbourLine(from, to, radius, isHorizontal, baselineY, arrow) {
+        const dir = isHorizontal ? Math.sign(to.x - from.x) : Math.sign(to.y - from.y);
+        const gap = arrow ? 3 : 0;
+        let x1, y1, x2, y2;
+        if (isHorizontal) {
+            x1 = from.x + dir * radius;
+            x2 = to.x - dir * (radius + gap);
+            y1 = y2 = baselineY ?? from.y;
+        } else {
+            x1 = x2 = from.x;
+            y1 = from.y + dir * radius;
+            y2 = to.y - dir * (radius + gap);
+        }
+        const line = this._drawSimpleLine(x1, y1, x2, y2);
+        if (arrow) line.setAttribute('marker-end', `url(#${this._markerId})`);
+    }
+
+    /** A curved line between two states that are not neighbours: above the row (or right of the column) */
+    _drawArc(from, to, radius, isHorizontal, baselineY, arrow, span, level) {
+        const cfg = this.configuration;
+        let lift = radius * (0.9 + 0.45 * span) + 4 * level;
+        let d;
+        if (isHorizontal) {
+            const y = (baselineY ?? from.y);
+            // keep the top of the arc inside the widget: the peak of the curve is halfway to its control point
+            lift = Math.max(4, Math.min(lift, 2 * y - 1.87 * radius - 6 - 3 * level));
+            const dir = Math.sign(to.x - from.x);
+            const x1 = from.x + dir * radius * 0.5, y1 = y - radius * 0.87;
+            const x2 = to.x - dir * radius * 0.5, y2 = y - radius * 0.87 - (arrow ? 3 : 0);
+            d = `M ${x1} ${y1} Q ${(x1 + x2) / 2} ${y - radius - lift} ${x2} ${y2}`;
+        } else {
+            const dir = Math.sign(to.y - from.y);
+            const x1 = from.x + radius * 0.87, y1 = from.y + dir * radius * 0.5;
+            const x2 = to.x + radius * 0.87 + (arrow ? 3 : 0), y2 = to.y - dir * radius * 0.5;
+            d = `M ${x1} ${y1} Q ${from.x + radius + lift} ${(y1 + y2) / 2} ${x2} ${y2}`;
+        }
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', getColor(cfg.line_color));
+        path.setAttribute('stroke-width', cfg.line_width);
+        path.setAttribute('stroke-linecap', 'round');
+        path.classList.add('bmw-line');
+        if (arrow) path.setAttribute('marker-end', `url(#${this._markerId})`);
+        this._svg.appendChild(path);
+    }
+
+    /** Arrow head for one-way transitions */
+    _ensureArrowMarker() {
+        this._markerId = this._markerId || `bmw-arrow-${Math.random().toString(36).slice(2, 9)}`;
+        const ns = 'http://www.w3.org/2000/svg';
+        const defs = document.createElementNS(ns, 'defs');
+        const marker = document.createElementNS(ns, 'marker');
+        marker.setAttribute('id', this._markerId);
+        marker.setAttribute('viewBox', '0 0 10 10');
+        marker.setAttribute('refX', '8');
+        marker.setAttribute('refY', '5');
+        marker.setAttribute('markerWidth', '5');
+        marker.setAttribute('markerHeight', '5');
+        marker.setAttribute('orient', 'auto-start-reverse');
+        const head = document.createElementNS(ns, 'path');
+        head.setAttribute('d', 'M 0 0 L 10 5 L 0 10 z');
+        head.setAttribute('fill', getColor(this.configuration.line_color));
+        marker.appendChild(head);
+        defs.appendChild(marker);
+        this._svg.appendChild(defs);
+        this._svg.style.overflow = 'visible';
     }
 
     /* ============================================================================================================== */
@@ -536,6 +609,7 @@ export class BilboModeWidget extends Widget {
         line.classList.add('bmw-line');
 
         this._svg.appendChild(line);
+        return line;
     }
 
     /* ============================================================================================================== */

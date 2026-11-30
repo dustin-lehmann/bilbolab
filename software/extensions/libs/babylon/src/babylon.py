@@ -10,6 +10,7 @@ import uuid
 from dataclasses import is_dataclass
 from typing import Any
 
+from core.utils.network.network import getHostIP
 import numpy as np
 
 # === CUSTOM MODULES ===================================================================================================
@@ -519,7 +520,7 @@ class BabylonVisualization:
     # === INIT =========================================================================================================
     def __init__(self,
                  id: str,
-                 host='localhost',
+                 host: str | None = None,
                  port=9000,
                  config: BabylonConfig | None = None,
                  babylon_config: dict | None = None):
@@ -527,6 +528,11 @@ class BabylonVisualization:
         # Build the internal config dict from typed config or defaults
         default = BabylonConfig() if config is None else config
         config_dict = default.to_dict()
+
+        # The scene is shown on other devices too (a tablet, a phone): by default listen on this computer's address
+        # in the network, as the GUI and the map do, not only on localhost.
+        if host is None:
+            host = getHostIP() or 'localhost'
 
         # Runtime keys (not part of BabylonConfig)
         config_dict['title'] = 'ABCDEF'
@@ -582,12 +588,21 @@ class BabylonVisualization:
         """
         Start the visualization in a separate thread.
         """
+        if self.running:
+            return
         self.logger.info("Starting Babylon visualization")
 
         self.server.start()
 
         self._thread = threading.Thread(target=self._task, daemon=True)
         self._thread.start()
+
+    # ------------------------------------------------------------------------------------------------------------------
+    @property
+    def running(self) -> bool:
+        """True once start() was called (and close() was not)."""
+        thread = getattr(self, '_thread', None)
+        return thread is not None and thread.is_alive()
 
     # ------------------------------------------------------------------------------------------------------------------
     def close(self):

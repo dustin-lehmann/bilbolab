@@ -31,9 +31,20 @@ class DigitalNumberWidgetConfig(WidgetConfig):
 
 
 class DigitalNumberWidget(Widget):
+    """
+    A number shown in a fixed-width digital display.
+
+    Values are always clamped to [min_value, max_value]: the display width is derived from the bounds, so a value
+    outside them would not fit. With `warn_on_out_of_bounds` a warning is logged when a value has to be clamped
+    (once per excursion, not on every update). `min_value`, `max_value` and `increment` can be changed at any time,
+    by assignment or with updateConfig(); the change is sent to the browser and the current value is clamped to the
+    new bounds.
+    """
     Config = DigitalNumberWidgetConfig  # subclasses with more options set their own config class here
     type: str = "digital_number"
     value: int | float
+
+    _BOUND_KEYS = ('min_value', 'max_value', 'increment', 'value')
 
     def __init__(self, widget_id: str = None,
                  value: int | float = 0,
@@ -49,10 +60,11 @@ class DigitalNumberWidget(Widget):
         self.config = self.Config.from_kwargs(kwargs, owner=self)
 
         self.warn_on_out_of_bounds = warn_on_out_of_bounds
+        self._out_of_bounds = False
 
-        self.min_value = min_value
-        self.max_value = max_value
-        self.increment = increment
+        self._min_value = min_value
+        self._max_value = max_value
+        self._increment = increment
 
         self.value = value
 
@@ -66,11 +78,66 @@ class DigitalNumberWidget(Widget):
 
     @value.setter
     def value(self, new_value: int | float):
-        if not isinstance(new_value, (int, float)):
-            raise ValueError("Value must be an integer or float.")
+        self._value = self._clamp(new_value)
+        self._sendValueToFrontend(self._value)
 
-        self._value = new_value
-        self._sendValueToFrontend(new_value)
+    # ------------------------------------------------------------------------------------------------------
+    @property
+    def min_value(self) -> int | float:
+        return self._min_value
+
+    @min_value.setter
+    def min_value(self, new_value: int | float):
+        self.updateConfig(min_value=new_value)
+
+    @property
+    def max_value(self) -> int | float:
+        return self._max_value
+
+    @max_value.setter
+    def max_value(self, new_value: int | float):
+        self.updateConfig(max_value=new_value)
+
+    @property
+    def increment(self) -> int | float:
+        return self._increment
+
+    @increment.setter
+    def increment(self, new_value: int | float):
+        self.updateConfig(increment=new_value)
+
+    # ------------------------------------------------------------------------------------------------------
+    def updateConfig(self, **kwargs):
+        # bounds, increment and value are kept on the widget, not in the config: route them here and re-clamp
+        own = {key: kwargs.pop(key) for key in self._BOUND_KEYS if key in kwargs}
+        for key in ('min_value', 'max_value', 'increment'):
+            if key in own:
+                if not isinstance(own[key], (int, float)):
+                    raise ValueError(f"{key} must be an integer or float.")
+                setattr(self, f'_{key}', own[key])
+        if 'value' in own:
+            self._value = self._clamp(own['value'])
+        elif own and hasattr(self, '_value'):
+            self._value = self._clamp(self._value, warn=False)
+        super().updateConfig(**kwargs)
+
+    # ------------------------------------------------------------------------------------------------------
+    def _clamp(self, value, warn: bool = True):
+        if not isinstance(value, (int, float)):
+            raise ValueError("Value must be an integer or float.")
+        lo, hi = self._min_value, self._max_value
+        if lo is not None and hi is not None and lo > hi:
+            lo, hi = hi, lo
+        clamped = value
+        if lo is not None and clamped < lo:
+            clamped = lo
+        if hi is not None and clamped > hi:
+            clamped = hi
+        out = clamped != value
+        if out and warn and self.warn_on_out_of_bounds and not self._out_of_bounds:
+            self.logger.warning(f"Value {value} is outside [{lo}, {hi}] and was clamped to {clamped}")
+        self._out_of_bounds = out
+        return clamped
 
     # ------------------------------------------------------------------------------------------------------
     def _sendValueToFrontend(self, value):
@@ -79,11 +146,11 @@ class DigitalNumberWidget(Widget):
     # ------------------------------------------------------------------------------------------------------
     def getConfiguration(self) -> dict:
         config = {
+            **self.config,
             'value': self.value,
             'min_value': self.min_value,
             'max_value': self.max_value,
             'increment': self.increment,
-            **self.config
         }
         return config
 
@@ -247,7 +314,8 @@ class DigitalClockWidget(Widget):
 
     def reset(self):
         """
-        Reset to placeholder by default.
+        Stop the clock and show the placeholder ("--:--:--"), i.e. "no time yet". The browser's reset() does the
+        same. To show zero instead, call set(0); start() after reset() begins at 0.
         """
         self.stop()
         self.set(None)
