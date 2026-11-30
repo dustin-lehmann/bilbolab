@@ -5,26 +5,26 @@ import qmt
 from core.utils.logging_utils import Logger
 from core.utils.timecode.timecode import Timecode
 from core.utils.timecode.timecode_server import TimecodeServerStatus
-from extensions.libs.babylon.src.babylon import BabylonVisualization
-from extensions.libs.babylon.src.lib.objects.bilbo.bilbo import BabylonBilbo
-from extensions.libs.babylon.src.lib.objects.box.box import Box
-from extensions.libs.babylon.src.lib.objects.drawings.path import PathDrawing
-from extensions.libs.babylon.src.lib.objects.drawings.points import PointsDrawing
+from bilbolab_gui.babylon.babylon import BabylonVisualization
+from bilbolab_gui.babylon.lib.objects.bilbo.bilbo import BabylonBilbo
+from bilbolab_gui.babylon.lib.objects.box.box import Box
+from bilbolab_gui.babylon.lib.objects.drawings.path import PathDrawing
+from bilbolab_gui.babylon.lib.objects.drawings.points import PointsDrawing
 from robots.bilbo.robot.bilbo_position_control import PathData
 from robots.bilbo.tools.babylon.scenarios.arena import ArenaScenario
 from robots.bilbo.tools.babylon.scenarios.lab import LabScenario
 from robots.bilbo.tools.babylon.scenarios.track import TrackScenario
-from extensions.gui.src.gui import Page
-from extensions.gui.src.lib.objects.objects import Widget_Group
-from extensions.gui.src.lib.objects.python.babylon_widget import BabylonWidget
-from extensions.gui.src.lib.objects.python.indicators import CircleIndicator
-from extensions.gui.src.lib.objects.python.bilbo_mode import BilboModeWidget
-from extensions.gui.src.lib.objects.python.buttons import MultiStateButton
-from extensions.gui.src.lib.objects.python.number import DigitalNumberWidget, DigitalClockWidget
-from extensions.gui.src.lib.objects.python.sliders import ClassicSliderWidget
-from extensions.gui.src.lib.objects.python.table import Table, TextColumn, IndicatorColumn, NumberColumn
-from extensions.gui.src.lib.objects.python.text import TextWidget, StatusWidget, StatusWidgetElement
-from extensions.gui.src.lib.objects.python.text_input import InputWidget
+from bilbolab_gui.gui import Page
+from bilbolab_gui.lib.objects.objects import Widget_Group
+from bilbolab_gui.lib.objects.python.babylon_widget import BabylonWidget
+from bilbolab_gui.lib.objects.python.indicators import CircleIndicator
+from bilbolab_gui.lib.objects.python.bilbo_mode import BilboModeWidget
+from bilbolab_gui.lib.objects.python.buttons import MultiStateButton
+from bilbolab_gui.lib.objects.python.number import DigitalNumberWidget, DigitalClockWidget
+from bilbolab_gui.lib.objects.python.sliders import ClassicSliderWidget
+from bilbolab_gui.lib.objects.python.table import Table, TextColumn, IndicatorColumn, NumberColumn
+from bilbolab_gui.lib.objects.python.text import TextWidget, StatusWidget, StatusWidgetElement
+from bilbolab_gui.lib.objects.python.text_input import InputWidget
 from robots.bilbo.robot.bilbo_definitions import BILBO_Control_Mode
 from robots.bilbo.robot.bilbo_utilities import CONTROL_MODE_COLORS
 from robots.bilbo.testbed.objects import TestbedBILBO, RealTestbedBILBO, BoxObstacle

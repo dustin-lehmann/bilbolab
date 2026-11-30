@@ -5,8 +5,8 @@ from enum import Enum
 
 # === CUSTOM PACKAGES ==================================================================================================
 from core.utils.sound.sound import speak
-from extensions.tools.cli.cli import CommandSet, Command, CommandArgument
-from extensions.gui.src.lib.objects.python.joystick import JoystickWidget
+from bilbolab_gui.cli.cli import CommandSet, Command, CommandArgument
+from bilbolab_gui.lib.objects.python.joystick import JoystickWidget
 from extensions.hardware.joystick.joystick_manager import Joystick
 from core.utils.curve_utils import shape_joystick, JoystickCurve
 from robots.bilbo.robot.bilbo_control import BILBO_Control

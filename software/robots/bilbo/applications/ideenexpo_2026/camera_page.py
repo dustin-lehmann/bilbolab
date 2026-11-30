@@ -20,11 +20,11 @@ from collections.abc import Callable
 
 from core.utils.lipo import lipo_soc
 from core.utils.logging_utils import Logger
-from extensions.gui.src.gui import Page
-from extensions.gui.src.lib.objects.objects import Widget_Group
-from extensions.gui.src.lib.objects.python.camera import CameraWidget
-from extensions.gui.src.lib.objects.python.indicators import BatteryIndicatorWidget
-from extensions.gui.src.lib.objects.python.text import TextWidget, StatusWidget, StatusWidgetElement
+from bilbolab_gui.gui import Page
+from bilbolab_gui.lib.objects.objects import Widget_Group
+from bilbolab_gui.lib.objects.python.camera import CameraWidget
+from bilbolab_gui.lib.objects.python.indicators import BatteryIndicatorWidget
+from bilbolab_gui.lib.objects.python.text import TextWidget, StatusWidget, StatusWidgetElement
 from robots.bilbo.applications.ideenexpo_2026.settings import CameraSettings, JoystickSpeedSettings
 from robots.bilbo.robot.bilbo import BILBO
 from robots.bilbo.robot.bilbo_utilities import CONTROL_MODE_COLORS

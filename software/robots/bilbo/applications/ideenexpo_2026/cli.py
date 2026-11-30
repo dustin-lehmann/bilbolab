@@ -8,7 +8,7 @@ Groundwork: a couple of commands are wired up; extend as needed.
 """
 from __future__ import annotations
 
-from extensions.tools.cli.cli import CommandSet, Command
+from bilbolab_gui.cli.cli import CommandSet, Command
 
 
 # ======================================================================================================================

@@ -60,7 +60,7 @@ server.run()
 - **View modes** (header toggle, also `?view=real|schematic` URL param,
   persisted in localStorage): *Schematic* is the chunky editing view;
   *Real* is dimensionally accurate — 20 mm LED band around each 500 mm
-  tile, 460 mm carpet inlay (textures from `extensions/gui/.../textures`,
+  tile, 460 mm carpet inlay (textures from the GUI's 3D assets (bilbolab-gui),
   pre-darkened copies in `frontend/public/textures/`), 6 physical LEDs
   per 100 mm segment, with diffused light bleeding onto the carpet.
   Carpet colors alternate blue/gray by tile parity — change `carpetFor()`

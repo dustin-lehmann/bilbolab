@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="software/extensions/gui/src/lib/assets/bilbolab_logo.png" alt="BilboLab Logo" width="500">
+  <img src="docs/images/bilbolab_logo.png" alt="BilboLab Logo" width="500">
 
   <h3>Robotics Research Framework</h3>
 
@@ -104,8 +104,7 @@ The framework follows a **three-layer architecture**:
 
 ```bash
 cd software
-pip install -r requirements.txt
-cd extensions/gui && npm install && cd ../..
+pip install -r requirements.txt     # also installs the GUI framework, bilbolab-gui, with its front end built
 
 # Run the BILBO application
 python robots/bilbo/applications/bilbo_general_application.py
@@ -121,11 +120,15 @@ tables, layout, feedback, media), and the terminal has command sets for all of i
 
 ```bash
 cd software
-python -m extensions.gui.examples.showcase.showcase_example
+python -m robots.bilbo.applications.showcase.showcase_example
 ```
 
 Open the address it prints (`http://<host>:8400/gui`). Add `?theme=light` or `?theme=legacy` to switch the
-look. The other examples in `extensions/gui/examples/` each cover one topic in more depth.
+look.
+
+The GUI framework is its own package, [bilbolab-gui](https://github.com/dustin-lehmann/bilbolab-gui), with a
+wiki and an example for each topic. To work on the GUI itself, clone it next to this repository and install
+it editable after the requirements: `pip install -e ../../bilbolab-gui`.
 
 ### On-Robot Software
 

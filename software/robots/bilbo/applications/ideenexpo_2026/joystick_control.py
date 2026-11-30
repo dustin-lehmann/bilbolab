@@ -27,7 +27,7 @@ from core.utils.callbacks import callback_definition, CallbackContainer
 from core.utils.events import event_definition, Event
 from core.utils.logging_utils import Logger
 from extensions.hardware.joystick.joystick_manager import Joystick
-from extensions.tools.cli.cli import Command, CommandArgument
+from bilbolab_gui.cli.cli import Command, CommandArgument
 from robots.bilbo.manager.bilbo_joystick_control import (
     BILBO_JoystickControl,
     BILBO_JoystickManager_CommandSet,

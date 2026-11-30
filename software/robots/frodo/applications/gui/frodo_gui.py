@@ -21,22 +21,22 @@ from core.utils.exit import register_exit_callback
 from core.utils.logging_utils import Logger, addLogRedirection, LOGGING_COLORS
 from core.utils.time import Timer
 from core.utils.video.camera_streamer import VideoStreamer
-from extensions.libs.babylon.src.babylon import BabylonVisualization
-from extensions.libs.babylon.src.lib.objects.floor.floor import SimpleFloor
-from extensions.tools.cli.cli import CLI, CommandSet
-from extensions.gui.src.app import App
-from extensions.gui.src.gui import GUI, Page, Category
-from extensions.gui.src.lib.map.map import MapWidget
-from extensions.gui.src.lib.map.map_objects import Agent, CoordinateSystem, VisionAgent, MapObjectGroup, Point, \
+from bilbolab_gui.babylon.babylon import BabylonVisualization
+from bilbolab_gui.babylon.lib.objects.floor.floor import SimpleFloor
+from bilbolab_gui.cli.cli import CLI, CommandSet
+from bilbolab_gui.app import App
+from bilbolab_gui.gui import GUI, Page, Category
+from bilbolab_gui.lib.map.map import MapWidget
+from bilbolab_gui.lib.map.map_objects import Agent, CoordinateSystem, VisionAgent, MapObjectGroup, Point, \
     Line, Ellipse
-from extensions.gui.src.lib.objects.objects import Widget_Group, PagedWidgetGroup, GroupPageWidget
-from extensions.gui.src.lib.objects.python.babylon_widget import BabylonWidget
-from extensions.gui.src.lib.objects.python.indicators import BatteryIndicatorWidget, ConnectionIndicator, \
+from bilbolab_gui.lib.objects.objects import Widget_Group, PagedWidgetGroup, GroupPageWidget
+from bilbolab_gui.lib.objects.python.babylon_widget import BabylonWidget
+from bilbolab_gui.lib.objects.python.indicators import BatteryIndicatorWidget, ConnectionIndicator, \
     InternetIndicator, JoystickIndicator
-from extensions.gui.src.lib.objects.python.video import VideoWidget
-from extensions.gui.src.lib.objects.python.text import TextWidget
+from bilbolab_gui.lib.objects.python.video import VideoWidget
+from bilbolab_gui.lib.objects.python.text import TextWidget
 
-from extensions.gui.src.lib.terminal.terminal_widget import TerminalWidget
+from bilbolab_gui.lib.terminal.terminal_widget import TerminalWidget
 from robots.frodo.robot.frodo import FRODO
 from robots.frodo.robot.frodo_definitions import STATIC_DEFINITIONS, FRODO_Sample, TESTBED_SIZE, \
     TESTBED_TILE_SIZE, FRODO_VIDEO_PORT, FRODO_COLORS

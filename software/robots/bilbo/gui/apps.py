@@ -3,10 +3,10 @@ import time
 
 from core.utils.colors import random_color_from_palette
 from core.utils.time import delayed_execution
-from extensions.gui.src.lib.objects.python.buttons import Button
-from extensions.gui.src.lib.objects.python.number import DigitalNumberWidget
-from extensions.gui.src.lib.objects.python.popup_application import GUI_Popup_Application
-from extensions.gui.src.lib.objects.python.popup import Popup
+from bilbolab_gui.lib.objects.python.buttons import Button
+from bilbolab_gui.lib.objects.python.number import DigitalNumberWidget
+from bilbolab_gui.lib.objects.python.popup_application import GUI_Popup_Application
+from bilbolab_gui.lib.objects.python.popup import Popup
 
 
 class ExampleApp(GUI_Popup_Application):

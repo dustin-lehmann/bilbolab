@@ -15,9 +15,9 @@ import time
 
 import numpy as np
 
-from extensions.libs.babylon.src.babylon import BabylonCamera
-from extensions.libs.babylon.src.standalone import StandaloneBabylon
-from extensions.libs.babylon.src.lib.objects.bilbo.bilbo import BabylonBilbo
+from bilbolab_gui.babylon.babylon import BabylonCamera
+from bilbolab_gui.babylon.standalone import StandaloneBabylon
+from bilbolab_gui.babylon.lib.objects.bilbo.bilbo import BabylonBilbo
 from robots.bilbo.utilities.babylon.scenarios.lab import LabScenario
 
 

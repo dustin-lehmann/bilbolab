@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from extensions.tools.cli.cli import CommandSet, Command, CommandArgument
+from bilbolab_gui.cli.cli import CommandSet, Command, CommandArgument
 
 
 # ======================================================================================================================

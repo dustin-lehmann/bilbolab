@@ -6,13 +6,13 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from extensions.libs.babylon.src.babylon import BabylonCamera, BabylonConfig, BabylonScene, BabylonLights
-from extensions.libs.babylon.src.lib.objects.box.box import WallFancy
-from extensions.libs.babylon.src.lib.objects.floor.checkered_floor import CheckeredFloor
-from extensions.libs.babylon.src.scenarios.scenario import BabylonScenario
+from bilbolab_gui.babylon.babylon import BabylonCamera, BabylonConfig, BabylonScene, BabylonLights
+from bilbolab_gui.babylon.lib.objects.box.box import WallFancy
+from bilbolab_gui.babylon.lib.objects.floor.checkered_floor import CheckeredFloor
+from bilbolab_gui.babylon.scenarios.scenario import BabylonScenario
 
 if TYPE_CHECKING:
-    from extensions.libs.babylon.src.babylon import BabylonVisualization
+    from bilbolab_gui.babylon.babylon import BabylonVisualization
 
 
 class LabScenario(BabylonScenario):
@@ -170,8 +170,8 @@ class LabScenario(BabylonScenario):
 
 
 if __name__ == '__main__':
-    from extensions.libs.babylon.src.standalone import StandaloneBabylon
-    from extensions.libs.babylon.src.lib.objects.bilbo.bilbo import BabylonBilbo
+    from bilbolab_gui.babylon.standalone import StandaloneBabylon
+    from bilbolab_gui.babylon.lib.objects.bilbo.bilbo import BabylonBilbo
 
     #
     scenario = LabScenario(size=3,

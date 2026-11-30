@@ -6,13 +6,13 @@ from robots.frodo.applications.simulation.navigation_test.frodo_navigation_test 
 from core.utils.exit import register_exit_callback
 from core.utils.logging_utils import Logger, addLogRedirection, LOGGING_COLORS
 from core.utils.sound.sound import SoundSystem
-from extensions.libs.babylon.src.babylon import BabylonVisualization
-from extensions.libs.babylon.src.lib.objects.box.box import WallFancy
-from extensions.libs.babylon.src.lib.objects.floor.floor import SimpleFloor
-from extensions.libs.babylon.src.lib.objects.frodo.frodo import BabylonFrodo
-from extensions.tools.cli.cli import CommandSet, CLI, Command, CommandArgument
-from extensions.gui.src.gui import GUI, Category, Page
-from extensions.gui.src.lib.objects.python.babylon_widget import BabylonWidget
+from bilbolab_gui.babylon.babylon import BabylonVisualization
+from bilbolab_gui.babylon.lib.objects.box.box import WallFancy
+from bilbolab_gui.babylon.lib.objects.floor.floor import SimpleFloor
+from bilbolab_gui.babylon.lib.objects.frodo.frodo import BabylonFrodo
+from bilbolab_gui.cli.cli import CommandSet, CLI, Command, CommandArgument
+from bilbolab_gui.gui import GUI, Category, Page
+from bilbolab_gui.lib.objects.python.babylon_widget import BabylonWidget
 from extensions.hardware.joystick.joystick_manager import JoystickManager, Joystick
 from simulation.core.environment import BASE_ENVIRONMENT_ACTIONS
 from simulation.objects.base_environment import BaseEnvironment

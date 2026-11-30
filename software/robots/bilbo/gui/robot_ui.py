@@ -17,26 +17,27 @@ from core.utils.lipo import lipo_soc
 from core.utils.callbacks import Callback
 from core.utils.logging_utils import Logger
 from core.utils.time import set_timeout
-from extensions.gui.src.app import App, Folder, FolderPage
-from extensions.gui.src.gui import GUI, Category, Page
-from extensions.gui.src.lib.map.map import MapWidget
-from extensions.gui.src.lib.map.map_objects import Agent, Point, Line, Rectangle, MapObject
-from extensions.gui.src.lib.objects.objects import Widget_Group, ContextMenuItem, ContextMenuGroup
-from extensions.gui.src.lib.objects.python.bilbo_mode import BilboModeWidget
-from extensions.gui.src.lib.objects.python.buttons import MultiStateButton, Button
-from extensions.gui.src.lib.objects.python.checkbox import CheckboxWidget
-from extensions.gui.src.lib.objects.python.popup import Popup
-from extensions.gui.src.lib.objects.python.experiment_designer import ExperimentDesignerWidget, ActionLibrary
-from extensions.gui.src.lib.objects.python.indicators import (
+from bilbolab_gui.app import App, Folder, FolderPage
+from bilbolab_gui.gui import GUI, Category, Page
+from bilbolab_gui.lib.map.map import MapWidget
+from bilbolab_gui.lib.map.map_objects import Agent, Point, Line, Rectangle, MapObject
+from bilbolab_gui.lib.objects.objects import Widget_Group, ContextMenuItem, ContextMenuGroup
+from bilbolab_gui.lib.objects.python.bilbo_mode import BilboModeWidget
+from bilbolab_gui.lib.objects.python.buttons import MultiStateButton, Button
+from bilbolab_gui.lib.objects.python.checkbox import CheckboxWidget
+from bilbolab_gui.lib.objects.python.popup import Popup
+from bilbolab_gui.lib.objects.python.experiment_designer import ExperimentDesignerWidget
+from robots.bilbo.gui.experiments import BILBO_ACTIONS, BILBO_TEMPLATES
+from bilbolab_gui.lib.objects.python.indicators import (
     BatteryIndicatorWidget, ConnectionIndicator, InternetIndicator, JoystickIndicator,
 )
-from extensions.gui.src.lib.objects.python.joystick import JoystickWidget
-from extensions.gui.src.lib.objects.python.number import DigitalNumberWidget
-from extensions.gui.src.lib.objects.python.select import MultiSelectWidget
-from extensions.gui.src.lib.objects.python.table import Table, TextColumn, TextInputColumn, TableGroup
-from extensions.gui.src.lib.objects.python.text import TextWidget, StatusWidget, StatusWidgetElement, LineScrollWidget
-from extensions.gui.src.lib.objects.python.text_input import InputWidget
-from extensions.gui.src.lib.plot.realtime.rt_plot import TimeSeries, RT_Plot_Widget
+from bilbolab_gui.lib.objects.python.joystick import JoystickWidget
+from bilbolab_gui.lib.objects.python.number import DigitalNumberWidget
+from bilbolab_gui.lib.objects.python.select import MultiSelectWidget
+from bilbolab_gui.lib.objects.python.table import Table, TextColumn, TextInputColumn, TableGroup
+from bilbolab_gui.lib.objects.python.text import TextWidget, StatusWidget, StatusWidgetElement, LineScrollWidget
+from bilbolab_gui.lib.objects.python.text_input import InputWidget
+from bilbolab_gui.lib.plot.realtime.rt_plot import TimeSeries, RT_Plot_Widget
 from robots.bilbo.gui.applications.dilc_app import DILC_APP
 from robots.bilbo.gui.applications.dilc_page import DILC_ExperimentPage
 from robots.bilbo.gui.applications.limbobar_dilc_app import LimboBar_DILC_APP
@@ -1791,7 +1792,8 @@ class RobotUI:
             on_play=self.on_experiment_play,
             on_stop=self.on_experiment_stop,
             transparent=True,
-            action_library=ActionLibrary.BILBO
+            actions=BILBO_ACTIONS,          # BILBO's actions and templates: robots/bilbo/gui/experiments
+            templates=BILBO_TEMPLATES,
         )
 
         page.addWidget(self.experiment_designer, row=1, column=1, width=50, height=18)

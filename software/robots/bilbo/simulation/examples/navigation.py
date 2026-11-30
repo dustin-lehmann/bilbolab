@@ -13,11 +13,11 @@ import time
 
 import qmt
 
-from extensions.libs.babylon.src.standalone import StandaloneBabylon
-from extensions.libs.babylon.src.lib.objects.bilbo.bilbo import BabylonBilbo
-from extensions.libs.babylon.src.lib.objects.box.box import Box
-from extensions.libs.babylon.src.lib.objects.cylinder.cylinder import Cylinder
-from extensions.libs.babylon.src.lib.objects.drawings.path import PathDrawing
+from bilbolab_gui.babylon.standalone import StandaloneBabylon
+from bilbolab_gui.babylon.lib.objects.bilbo.bilbo import BabylonBilbo
+from bilbolab_gui.babylon.lib.objects.box.box import Box
+from bilbolab_gui.babylon.lib.objects.cylinder.cylinder import Cylinder
+from bilbolab_gui.babylon.lib.objects.drawings.path import PathDrawing
 from robots.bilbo.utilities.babylon.scenarios.lab import LabScenario
 
 from robots.bilbo.simulation.agent import BILBO_CompleteAgent

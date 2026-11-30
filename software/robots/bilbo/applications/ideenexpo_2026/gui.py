@@ -11,7 +11,7 @@ here; the mobile-app equivalent is left as a documented stub
 (:meth:`_build_master_app_controls`).
 """
 from core.utils.callbacks import callback_definition, CallbackContainer, Callback
-from extensions.gui.src.lib.objects.python.buttons import Button
+from bilbolab_gui.lib.objects.python.buttons import Button
 # bilbo_gui must be imported before any other robots.bilbo.* heavy module (resolves the
 # import graph / avoids the settings<->dilc circular import). See bilbo-settings note.
 from robots.bilbo.gui.bilbo_gui import BILBO_Application_GUI

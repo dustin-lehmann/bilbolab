@@ -3,7 +3,7 @@ import time
 
 import numpy as np
 
-from extensions.tools.cli.cli import CommandSet, CommandArgument, Command
+from bilbolab_gui.cli.cli import CommandSet, CommandArgument, Command
 from extensions.hardware.joystick.joystick_manager import Joystick
 from robots.frodo.robot.frodo import FRODO_Control
 from robots.frodo.robot.frodo_core import FRODO_Core

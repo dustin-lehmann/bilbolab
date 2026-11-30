@@ -1197,26 +1197,24 @@ BILBO_DESIGNER_CATEGORIES = {
 }
 
 
-def export_for_designer(output_dir: str | None = None):
-    """Export BILBO actions as JSON for the experiment designer.
+def export_for_designer(output_file: str | None = None):
+    """Export BILBO's actions as the action library of the experiment designer (bilbolab-gui).
 
-    Writes bilbo.json and updates manifest.json in the output directory.
+    Writes robots/bilbo/gui/experiments/bilbo_actions.json, which the BILBO GUI passes to the designer
+    (ExperimentDesignerWidget(actions=...)). The templates need no export: the designer reads
+    experiment_templates/ directly.
 
     Args:
-        output_dir: Path to experiment_designer/public/actions/.
-                    Defaults to auto-detect relative to this file.
+        output_file: where to write the JSON; default: the file the GUI uses.
     """
     import json
     import os
 
-    if output_dir is None:
-        # Auto-detect: this file is at software/robots/bilbo/robot/experiment/bilbo_actions.py
-        # Designer is at software/extensions/apps/experiment_designer/public/actions/
-        this_dir = os.path.dirname(os.path.abspath(__file__))
-        output_dir = os.path.join(this_dir, '..', '..', '..', '..', 'extensions',
-                                  'apps', 'experiment_designer', 'public', 'actions')
-    output_dir = os.path.abspath(output_dir)
-    os.makedirs(output_dir, exist_ok=True)
+    if output_file is None:
+        from robots.bilbo.gui.experiments import BILBO_ACTIONS
+        output_file = BILBO_ACTIONS
+    output_file = os.path.abspath(output_file)
+    os.makedirs(os.path.dirname(output_file), exist_ok=True)
 
     # Build action definitions in the format actionRegistry.js expects
     catalog = get_action_catalog()
@@ -1250,135 +1248,9 @@ def export_for_designer(output_dir: str | None = None):
         'guards': BILBO_GUARDS,
     }
 
-    # Write bilbo.json
-    robot_file = os.path.join(output_dir, 'bilbo.json')
-    with open(robot_file, 'w') as f:
+    with open(output_file, 'w') as f:
         json.dump(robot_data, f, indent=2)
-
-    # Update manifest.json
-    manifest_file = os.path.join(output_dir, 'manifest.json')
-    try:
-        with open(manifest_file) as f:
-            manifest = json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError):
-        manifest = []
-    # Upsert entry
-    ids = [e['id'] for e in manifest]
-    entry = {'id': 'bilbo', 'label': 'BILBO'}
-    if 'bilbo' in ids:
-        manifest[ids.index('bilbo')] = entry
-    else:
-        manifest.append(entry)
-    with open(manifest_file, 'w') as f:
-        json.dump(manifest, f, indent=2)
-
-    print(f"Exported {len(actions)} BILBO actions to {robot_file}")
-    print(f"Updated manifest at {manifest_file}")
-
-    # ── Export templates ─────────────────────────────────────────────────────
-    export_templates_for_designer(output_dir)
-
-
-def export_templates_for_designer(actions_output_dir: str | None = None):
-    """Export BILBO experiment templates to the experiment designer.
-
-    Scans experiment_templates/ for YAML files organized in category subfolders,
-    copies them to the designer's public/templates/bilbo/ directory, and generates
-    a manifest.json for the template registry.
-
-    Args:
-        actions_output_dir: Path to experiment_designer/public/actions/.
-                            Used to derive the templates output path.
-    """
-    import json
-    import os
-    import shutil
-
-    this_dir = os.path.dirname(os.path.abspath(__file__))
-    templates_src = os.path.join(this_dir, 'experiment_templates')
-
-    if not os.path.isdir(templates_src):
-        print("No experiment_templates/ directory found, skipping template export")
-        return
-
-    if actions_output_dir is None:
-        actions_output_dir = os.path.join(this_dir, '..', '..', '..', '..', 'extensions',
-                                          'apps', 'experiment_designer', 'public', 'actions')
-    actions_output_dir = os.path.abspath(actions_output_dir)
-
-    # Templates go to public/templates/bilbo/
-    templates_dest = os.path.join(os.path.dirname(actions_output_dir), 'templates', 'bilbo')
-    os.makedirs(templates_dest, exist_ok=True)
-
-    # Category label mapping (reuse designer categories)
-    category_labels = {k: v['label'] for k, v in BILBO_DESIGNER_CATEGORIES.items()}
-
-    manifest = {}
-    template_count = 0
-
-    for folder_name in sorted(os.listdir(templates_src)):
-        folder_path = os.path.join(templates_src, folder_name)
-        if not os.path.isdir(folder_path):
-            continue
-
-        dest_folder = os.path.join(templates_dest, folder_name)
-        os.makedirs(dest_folder, exist_ok=True)
-
-        templates = []
-        for fname in sorted(os.listdir(folder_path)):
-            if not fname.endswith(('.yaml', '.yml')):
-                continue
-
-            src_file = os.path.join(folder_path, fname)
-            shutil.copy2(src_file, os.path.join(dest_folder, fname))
-
-            # Extract id and description from YAML (simple line parsing, no yaml dependency)
-            tmpl_id = fname.rsplit('.', 1)[0]
-            tmpl_desc = ''
-            try:
-                with open(src_file) as f:
-                    for line in f:
-                        line = line.strip()
-                        if line.startswith('id:'):
-                            tmpl_id = line.split(':', 1)[1].strip().strip('"').strip("'")
-                        elif line.startswith('description:'):
-                            tmpl_desc = line.split(':', 1)[1].strip().strip('"').strip("'")
-                        elif line.startswith('actions:') or line.startswith('requirements:'):
-                            break
-            except Exception:
-                pass
-
-            # Label from id: balance_test -> Balance Test
-            tmpl_label = tmpl_id.replace('_', ' ').title()
-
-            templates.append({
-                'id': tmpl_id,
-                'label': tmpl_label,
-                'file': f'bilbo/{folder_name}/{fname}',
-                'description': tmpl_desc,
-            })
-            template_count += 1
-
-        if templates:
-            manifest[folder_name] = {
-                'label': category_labels.get(folder_name, folder_name.title()),
-                'templates': templates,
-            }
-
-    # Write the robot template manifest as a library entry
-    # Format: { "bilbo": { label, folders: { ... } } }
-    robot_manifest = {
-        'bilbo': {
-            'label': 'BILBO',
-            'folders': manifest,
-        }
-    }
-
-    manifest_file = os.path.join(templates_dest, 'manifest.json')
-    with open(manifest_file, 'w') as f:
-        json.dump(robot_manifest, f, indent=2)
-
-    print(f"Exported {template_count} BILBO templates to {templates_dest}")
+    print(f"Exported {len(actions)} BILBO actions to {output_file}")
 
 
 if __name__ == '__main__':

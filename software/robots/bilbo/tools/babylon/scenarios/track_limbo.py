@@ -7,14 +7,14 @@ from typing import TYPE_CHECKING
 import numpy as np
 import qmt
 
-from extensions.libs.babylon.src.babylon import BabylonCamera, BabylonConfig, BabylonScene, BabylonLights
-from extensions.libs.babylon.src.lib.objects.box.box import Box
-from extensions.libs.babylon.src.lib.objects.cylinder.cylinder import Cylinder
-from extensions.libs.babylon.src.lib.objects.floor.floor import SimpleFloor
-from extensions.libs.babylon.src.scenarios.scenario import BabylonScenario
+from bilbolab_gui.babylon.babylon import BabylonCamera, BabylonConfig, BabylonScene, BabylonLights
+from bilbolab_gui.babylon.lib.objects.box.box import Box
+from bilbolab_gui.babylon.lib.objects.cylinder.cylinder import Cylinder
+from bilbolab_gui.babylon.lib.objects.floor.floor import SimpleFloor
+from bilbolab_gui.babylon.scenarios.scenario import BabylonScenario
 
 if TYPE_CHECKING:
-    from extensions.libs.babylon.src.babylon import BabylonVisualization
+    from bilbolab_gui.babylon.babylon import BabylonVisualization
 
 
 class TrackLimboScenario(BabylonScenario):
@@ -114,8 +114,8 @@ class TrackLimboScenario(BabylonScenario):
 
 
 if __name__ == '__main__':
-    from extensions.libs.babylon.src.standalone import StandaloneBabylon
-    from extensions.libs.babylon.src.lib.objects.bilbo.bilbo import BabylonBilbo
+    from bilbolab_gui.babylon.standalone import StandaloneBabylon
+    from bilbolab_gui.babylon.lib.objects.bilbo.bilbo import BabylonBilbo
 
     scenario = TrackLimboScenario(limbo_height=0.15, background_color=[1, 1, 1])
     babylon = StandaloneBabylon(title="Track Limbo Scenario", ws_port=9000, http_port=9200,

@@ -12,7 +12,7 @@ from robots.frodo.applications.algorithm.algorithm_centralized import Centralize
 from robots.frodo.applications.algorithm.algorithm_distributed import DistributedAlgorithm, DistributedAlgorithm_Sample, \
     DistributedAgent
 from core.utils.logging_utils import Logger
-from extensions.tools.cli.cli import CommandSet, Command
+from bilbolab_gui.cli.cli import CommandSet, Command
 
 """
 The algorithm manager manages the running algorithms, sets them up with parameters and updates them based on 

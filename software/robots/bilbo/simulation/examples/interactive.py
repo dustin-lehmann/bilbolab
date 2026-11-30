@@ -8,14 +8,14 @@ from core.utils.callbacks import Callback
 from core.utils.exit import register_exit_callback
 from core.utils.logging_utils import Logger, addLogRedirection, LOGGING_COLORS
 from core.utils.sound.sound import SoundSystem
-from extensions.libs.babylon.src.babylon import BabylonVisualization
-from extensions.libs.babylon.src.lib.objects.bilbo.bilbo import BabylonBilbo
-from extensions.libs.babylon.src.lib.objects.box.box import WallFancy, Wall
-from extensions.libs.babylon.src.lib.objects.floor.floor import SimpleFloor
-from extensions.tools.cli.cli import CommandSet, CLI, Command, CommandArgument
-from extensions.gui.src.gui import GUI, Category, Page
-from extensions.gui.src.lib.objects.python.babylon_widget import BabylonWidget
-from extensions.gui.src.lib.objects.python.buttons import Button
+from bilbolab_gui.babylon.babylon import BabylonVisualization
+from bilbolab_gui.babylon.lib.objects.bilbo.bilbo import BabylonBilbo
+from bilbolab_gui.babylon.lib.objects.box.box import WallFancy, Wall
+from bilbolab_gui.babylon.lib.objects.floor.floor import SimpleFloor
+from bilbolab_gui.cli.cli import CommandSet, CLI, Command, CommandArgument
+from bilbolab_gui.gui import GUI, Category, Page
+from bilbolab_gui.lib.objects.python.babylon_widget import BabylonWidget
+from bilbolab_gui.lib.objects.python.buttons import Button
 from simulation.core.environment import BASE_ENVIRONMENT_ACTIONS
 from simulation.objects.base_environment import BaseEnvironment
 from robots.bilbo.simulation.model import BILBO_DynamicAgent, BILBO_Control_Mode, DEFAULT_BILBO_MODEL, \

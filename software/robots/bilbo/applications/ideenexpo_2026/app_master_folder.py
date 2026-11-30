@@ -20,8 +20,8 @@ in :class:`IdeenExpo2026_JoystickControl`.
 import threading
 
 from core.utils.logging_utils import Logger
-from extensions.gui.src.app import App, Folder
-from extensions.gui.src.lib.objects.python.buttons import MultiStateButton, Button
+from bilbolab_gui.app import App, Folder
+from bilbolab_gui.lib.objects.python.buttons import MultiStateButton, Button
 
 from robots.bilbo.applications.ideenexpo_2026.joystick_control import (
     IdeenExpo2026_JoystickControl,

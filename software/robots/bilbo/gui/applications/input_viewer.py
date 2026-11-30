@@ -1,11 +1,11 @@
 from robots.bilbo.definitions import EXPERIMENT_DIR
 from core.utils.exit import register_exit_callback
 from core.utils.files import file_exists
-from extensions.gui.src.lib.objects.python.buttons import Button
-from extensions.gui.src.lib.objects.python.directory import DirectoryWidget
-from extensions.gui.src.lib.objects.python.popup import Popup
-from extensions.gui.src.lib.objects.python.popup_application import GUI_Popup_Application
-from extensions.gui.src.lib.plot.lineplot.lineplot_widget import LinePlot, LinePlotWidget
+from bilbolab_gui.lib.objects.python.buttons import Button
+from bilbolab_gui.lib.objects.python.directory import DirectoryWidget
+from bilbolab_gui.lib.objects.python.popup import Popup
+from bilbolab_gui.lib.objects.python.popup_application import GUI_Popup_Application
+from bilbolab_gui.lib.plot.lineplot.lineplot_widget import LinePlot, LinePlotWidget
 from robots.bilbo.robot.experiment.experiment_definitions import read_input_file
 
 

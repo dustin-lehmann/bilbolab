@@ -1,6 +1,6 @@
 import dataclasses
 
-from extensions.tools.cli.cli import CommandSet, Command, CommandArgument
+from bilbolab_gui.cli.cli import CommandSet, Command, CommandArgument
 from extensions.hardware.joystick.joystick_manager import JoystickManager, Joystick
 from robots.bilbo.robot.bilbo import BILBO
 from robots.bilbo.manager.bilbo_manager import BILBO_Manager

@@ -20,7 +20,7 @@ from core.utils.exit import register_exit_callback
 from core.utils.files import get_absolute_path, get_absolute_path
 from core.utils.logging_utils import Logger
 from core.utils.states import State
-from extensions.tools.cli.cli import CommandSet, Command, CommandArgument
+from bilbolab_gui.cli.cli import CommandSet, Command, CommandArgument
 from extensions.hardware.joystick.joystick_manager import Joystick
 from simulation.core.environment import BASE_ENVIRONMENT_ACTIONS, Object
 from simulation.objects.base_environment import BaseEnvironment

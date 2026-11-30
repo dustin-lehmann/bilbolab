@@ -35,7 +35,7 @@ if software_dir not in sys.path:
 # bilbo_gui first. Importing testbed_manager or settings before this would fail.
 from robots.bilbo.applications.ideenexpo_2026.gui import IdeenExpo2026_GUI
 
-from extensions.tools.cli.cli import CLI
+from bilbolab_gui.cli.cli import CLI
 from core.utils.exit import register_exit_callback, exit_program, infinite_loop
 from core.utils.logging_utils import setLoggerLevel, Logger
 from core.utils import colors

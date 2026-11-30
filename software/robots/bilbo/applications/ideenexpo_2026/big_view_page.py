@@ -13,8 +13,8 @@ obstacles and planned paths show up in both views simultaneously without any
 extra plumbing.
 """
 from core.utils.logging_utils import Logger
-from extensions.gui.src.gui import Page
-from extensions.gui.src.lib.objects.python.babylon_widget import BabylonWidget
+from bilbolab_gui.gui import Page
+from bilbolab_gui.lib.objects.python.babylon_widget import BabylonWidget
 from robots.bilbo.gui.overview_page import BILBO_GUI_OverviewPage
 from robots.bilbo.testbed.testbed_manager import TestbedManager
 

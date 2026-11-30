@@ -1,8 +1,8 @@
 import time
 
-from extensions.libs.babylon.src.standalone import StandaloneBabylon
-from extensions.libs.babylon.src.lib.objects.drawings.path import PathDrawing
-from extensions.libs.babylon.src.lib.objects.drawings.points import PointsDrawing
+from bilbolab_gui.babylon.standalone import StandaloneBabylon
+from bilbolab_gui.babylon.lib.objects.drawings.path import PathDrawing
+from bilbolab_gui.babylon.lib.objects.drawings.points import PointsDrawing
 from robots.bilbo.utilities.babylon.scenarios.lab import LabScenario
 
 

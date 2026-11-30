@@ -87,16 +87,7 @@ def main():
         print("An error occurred while installing packages.")
         print(e)
 
-    # Install the GUI
-
-    import extensions.gui._archive.nodejs_gui.nodejs_gui as gui
-    # Check for Node.js
-    nodejs_installed = check_nodejs()
-    if not nodejs_installed:
-        print("Node.Js is not installed")
-        print("Node.Js Prebuilt Installer can be found here: https://nodejs.org/en/download/prebuilt-installer")
-        return
-    gui.install()
+    # The GUI (bilbolab-gui) is one of the requirements and comes with its front end built: no Node.js needed.
 
     print("Successfully installed the Robot Manager")
 

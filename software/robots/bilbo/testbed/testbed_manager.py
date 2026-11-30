@@ -10,7 +10,7 @@ from core.utils.events import Event, event_definition, EventFlag
 from core.utils.exit import register_exit_callback
 from core.utils.logging_utils import Logger
 from core.utils.sound.sound import speak
-from extensions.tools.cli.cli import CommandSet, Command, CommandArgument
+from bilbolab_gui.cli.cli import CommandSet, Command, CommandArgument
 from core.utils.timecode.timecode_server import TimecodeServer
 from core.utils.yaml_utils import load_yaml
 from robots.bilbo.definitions import BoxObstacle_Config, BoxObstacle_State, Line_Config, Point_Config, Pose_Config

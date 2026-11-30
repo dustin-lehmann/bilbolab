@@ -7,15 +7,16 @@ from core.utils.logging_utils import Logger, enable_redirection, addLogRedirecti
 from core.utils.mdns import MDNSAdvertiser
 from core.utils.network.port_forwarder import PortForwarder
 from core.utils.yaml_utils import load_yaml
-from extensions.tools.cli.cli import CLI
-from extensions.gui.src.app import App
-from extensions.gui.src.gui import GUI, Category, Page
-from extensions.gui.src.lib.objects.python.buttons import Button
-from extensions.gui.src.lib.objects.python.callout import CalloutType
-from extensions.gui.src.lib.objects.python.camera import CameraWidget
-from extensions.gui.src.lib.objects.python.popup import YesNoPopup
-from extensions.gui.settings import PORT_JS_APP
+from bilbolab_gui.cli.cli import CLI
+from bilbolab_gui.app import App
+from bilbolab_gui.gui import GUI, Category, Page
+from bilbolab_gui.lib.objects.python.buttons import Button
+from bilbolab_gui.lib.objects.python.callout import CalloutType
+from bilbolab_gui.lib.objects.python.camera import CameraWidget
+from bilbolab_gui.lib.objects.python.popup import YesNoPopup
+from bilbolab_gui.settings import PORT_JS_APP
 from robots.bilbo.gui.applications.input_viewer import InputViewerApplication
+from robots.bilbo.gui.experiments import BILBO_ACTIONS, BILBO_TEMPLATES, BILBO_VIEWER_PRESETS
 from robots.bilbo.gui.app_robot_folder import BILBO_Application_App_Robot_Folder
 from robots.bilbo.gui.overview_page import BILBO_GUI_OverviewPage
 from robots.bilbo.gui.robot_ui import RobotUI
@@ -102,6 +103,9 @@ class BILBO_Application_GUI:
                 'category_bottom_width': self.settings.category_bottom_width,
             }
         )
+        # what the Designer and Viewer buttons open: BILBO's actions, templates and plot presets
+        self.gui.set_experiment_defaults(actions=BILBO_ACTIONS, templates=BILBO_TEMPLATES,
+                                         presets=BILBO_VIEWER_PRESETS)
 
         self.app = App(
             app_id='bilbo_application_app',
